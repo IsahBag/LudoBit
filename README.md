@@ -5,7 +5,7 @@ Bem-vindo ao LUDO Digital, uma versão moderna e online do clássico jogo de tab
 ✨ Funcionalidades
 🎮 Suporte para 2 a 4 jogadores por partida
 
-🌐 Multiplayer online com sistema de autenticação de usuários
+🌐 Multiplayer online com sistema Photon
 
 🛍️ Loja de skins para personalização de peças e tabuleiros
 
@@ -23,6 +23,8 @@ Mais opções de personalização e cosméticos
 Sistema de salas privadas e partidas rápidas
 
 🛠️ Tecnologias utilizadas
-[ex: Unity com C# / Pygame com Python / Godot com GDScript / etc.]
+[Unity com C#]
 
-[ex: Photon / Firebase / Node.js para backend / etc.]
+[Photon]
+
+[Deus]
