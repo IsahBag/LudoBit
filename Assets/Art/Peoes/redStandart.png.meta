@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: e5a84ace0d21d5f43a3e1eed57310bed
+guid: 5ef004153cd3d5a43abecdb0409cecf2
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -2902774172137349714
-    second: YellowPiece_0
+      213: 1325679588797040478
+    second: redStandart_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -113,13 +113,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: YellowPiece_0
+      name: redStandart_0
       rect:
         serializedVersion: 2
-        x: 0
+        x: 23
         y: 0
-        width: 920
-        height: 1302
+        width: 82
+        height: 128
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: ead139e154647b7d0800000000000000
-      internalID: -2902774172137349714
+      spriteID: e57cb30ff82c56210800000000000000
+      internalID: 1325679588797040478
       vertices: []
       indices: 
       edges: []

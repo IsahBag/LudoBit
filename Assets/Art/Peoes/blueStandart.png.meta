@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 057840a6a759adf4fa6d5591b95f9698
+guid: 3728dce2cdc7df74e9c67ce8262e0239
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -8066235573307005608
-    second: BluePiece_0
+      213: 1400417233402682803
+    second: blueStandart_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -113,13 +113,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: BluePiece_0
+      name: blueStandart_0
       rect:
         serializedVersion: 2
-        x: 0
+        x: 23
         y: 0
-        width: 920
-        height: 1280
+        width: 82
+        height: 128
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 855aa6a9b79fe0090800000000000000
-      internalID: -8066235573307005608
+      spriteID: 3bd5d46dd084f6310800000000000000
+      internalID: 1400417233402682803
       vertices: []
       indices: 
       edges: []
