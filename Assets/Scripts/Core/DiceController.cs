@@ -4,27 +4,27 @@ using UnityEngine.UI;
 public class DiceController : MonoBehaviour
 {
     public Button rollButton;
-    public GameObject[] diceFaces; // Elementos que mostram as animações
-    private int diceResult = 0;
+    public GameObject[] diceFaces;
 
     public void RollDice()
     {
         int roll = Random.Range(1, 7);
         Debug.Log("Rolou: " + roll);
+        UpdateDiceFace(roll);
 
-        if (PlayerManager.Instance.selectedPiece != null)
+        PlayerManager.Instance.SetRolledValue(roll);
+
+        var movable = PlayerManager.Instance.GetMovablePieces(roll);
+        if (movable.Count == 0)
         {
-            PlayerManager.Instance.selectedPiece.Move(roll);
-            PlayerManager.Instance.ClearSelection();
-            PlayerManager.Instance.selectedPiece.SetSelected(false);
-            PlayerManager.Instance.selectedPiece = null;
+            Debug.Log("Nenhuma peça pode se mover. Passando o turno...");
+            PlayerManager.Instance.NextTurn();
         }
         else
         {
-            Debug.Log("Nenhuma peça selecionada.");
+            PlayerManager.Instance.AllowSelection(true);
         }
     }
-
 
     void UpdateDiceFace(int number)
     {
