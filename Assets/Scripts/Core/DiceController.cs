@@ -15,15 +15,19 @@ public class DiceController : MonoBehaviour
         PlayerManager.Instance.SetRolledValue(roll);
 
         var movable = PlayerManager.Instance.GetMovablePieces(roll);
+        if (movable == null)
+        {
+            return;
+        }
+
         if (movable.Count == 0)
         {
-            Debug.Log("Nenhuma peça pode se mover. Passando o turno...");
-            PlayerManager.Instance.NextTurn();
+          Debug.Log("Nenhuma peça pode se mover. Passando o turno...");
+          PlayerManager.Instance.NextTurn();
+          return;
         }
-        else
-        {
-            PlayerManager.Instance.AllowSelection(true);
-        }
+
+        PlayerManager.Instance.AllowSelection(true);
     }
 
     void UpdateDiceFace(int number)

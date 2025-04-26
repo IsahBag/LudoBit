@@ -51,22 +51,30 @@ public class PlayerManager : MonoBehaviour
 
     public List<PlayerPiece> GetMovablePieces(int roll)
     {
-        List<PlayerPiece> movable = new List<PlayerPiece>();
-        var autoMove = GetCurrentPlayer().HasExactlyOneValidPiece();
-        if (autoMove != null && roll != 6) {
-          Debug.Log("Movendo Jogador Automaticamente");
-          autoMove.Move(roll);
-          NextTurn();
-        }
+      var currentPlayer = GetCurrentPlayer();
+      var movablePieces = new List<PlayerPiece>();
 
-        foreach (var piece in GetCurrentPlayer().pieces)
-        {
-            if (piece.currentStep == -1 && roll == 6)
-                movable.Add(piece);
-            else if (piece.currentStep >= 0)
-                movable.Add(piece);
-        }
-        return movable;
+      var autoMovablePiece = currentPlayer.HasExactlyOneValidPiece();  
+      if (autoMovablePiece != null && roll != 6) {
+          Debug.Log("Movendo Jogador Automaticamente");
+          autoMovablePiece.Move(roll);
+          movablePieces = null;
+          return movablePieces;
+      }
+
+      foreach (var piece in GetCurrentPlayer().pieces)
+      {
+          if (IsPieceMovable(piece, roll))
+          {
+              movablePieces.Add(piece);
+          }
+      }
+        return movablePieces;
+    }
+
+    private bool IsPieceMovable(PlayerPiece piece, int roll)
+    {
+      return (piece.currentStep == -1 && roll == 6) || (piece.currentStep >= 0);
     }
 
     public void SelectPiece(PlayerPiece piece)
