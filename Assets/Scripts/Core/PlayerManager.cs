@@ -56,7 +56,7 @@ public class PlayerManager : MonoBehaviour
         if (autoMove != null && roll != 6) {
           Debug.Log("Movendo Jogador Automaticamente");
           autoMove.Move(roll);
-          return movable;
+          NextTurn();
         }
 
         foreach (var piece in GetCurrentPlayer().pieces)
