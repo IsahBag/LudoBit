@@ -31,4 +31,24 @@ public class PlayerController : MonoBehaviour
     {
         pieces[0].Move(diceValue);
     }
+  
+    public PlayerPiece HasExactlyOneValidPiece()
+    {
+        PlayerPiece foundPiece = null;
+        int count = 0;
+
+        foreach (var piece in pieces)
+        {
+            if (piece.currentStep != -1)
+            {
+                count++;
+                if (count > 1)
+                {
+                    return null;
+                }
+                foundPiece = piece;
+            }
+        }
+        return count == 1 ? (PlayerPiece)foundPiece : null;
+    }
 }
