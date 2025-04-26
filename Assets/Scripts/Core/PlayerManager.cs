@@ -52,6 +52,13 @@ public class PlayerManager : MonoBehaviour
     public List<PlayerPiece> GetMovablePieces(int roll)
     {
         List<PlayerPiece> movable = new List<PlayerPiece>();
+        var autoMove = GetCurrentPlayer().HasExactlyOneValidPiece();
+        if (autoMove != null && roll != 6) {
+          Debug.Log("Movendo Jogador Automaticamente");
+          autoMove.Move(roll);
+          return movable;
+        }
+
         foreach (var piece in GetCurrentPlayer().pieces)
         {
             if (piece.currentStep == -1 && roll == 6)
