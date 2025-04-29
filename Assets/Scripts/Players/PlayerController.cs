@@ -7,6 +7,15 @@ public class PlayerController : MonoBehaviour
     void Start()
     {
         PlayerManager.Instance.RegisterPlayer(this);
+
+    }
+
+    public void SetPieceSkin()
+    {
+        foreach(var p in pieces)
+        {
+          p.skinName = "blueStandart.png";
+        }
     }
 
     public void EnableTurn()

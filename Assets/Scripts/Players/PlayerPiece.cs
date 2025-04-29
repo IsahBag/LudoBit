@@ -1,3 +1,6 @@
+using Unity.VisualScripting;
+using UnityEditor;
+using UnityEditor.VersionControl;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -6,6 +9,7 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
     public string color;
     public int currentStep = -1;
     public bool isSelected = false;
+    public string skinName;
 
     private SpriteRenderer spriteRenderer;
     private Color originalColor;
@@ -14,6 +18,14 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
         originalColor = spriteRenderer.color;
+        SetSkin();
+    }
+
+    void SetSkin()
+    {
+      #if UNITY_EDITOR
+      spriteRenderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Peoes/" + this.skinName);
+      #endif
     }
 
     public void OnPointerClick(PointerEventData eventData)

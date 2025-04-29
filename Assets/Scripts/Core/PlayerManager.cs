@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.VisualScripting; // Usado em player.GameObject().name == "YellowPlayer"
 using UnityEngine;
 
 public class PlayerManager : MonoBehaviour
@@ -31,6 +32,11 @@ public class PlayerManager : MonoBehaviour
     public void RegisterPlayer(PlayerController player)
     {
         players.Add(player);
+
+        if (player.GameObject().name == "YellowPlayer")
+        {
+          player.SetPieceSkin();
+        }
     }
 
     public void NextTurn()
