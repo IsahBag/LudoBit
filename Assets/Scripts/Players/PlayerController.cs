@@ -12,7 +12,9 @@ public class PlayerController : MonoBehaviour
     public void EnableTurn()
     {
         Debug.Log($"É a vez do jogador: {pieces[0].color}");
-        Debug.Log("É sua vez!");
+        TurnTimer.Instance.StartTimer();
+
+        QuadrantHighlighter.Instance.Highlight(pieces[0].color);
     }
 
     public bool HasPiece(PlayerPiece piece)
@@ -25,6 +27,9 @@ public class PlayerController : MonoBehaviour
     public void DisableTurn()
     {
         Debug.Log("Sua vez acabou!");
+        TurnTimer.Instance.StopTimer();
+
+        QuadrantHighlighter.Instance.ClearAll();
     }
 
     public void Move(int diceValue)
