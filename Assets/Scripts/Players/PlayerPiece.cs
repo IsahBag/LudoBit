@@ -9,7 +9,7 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
     public string color;
     public int currentStep = -1;
     public bool isSelected = false;
-    public string skinName;
+    
 
     private SpriteRenderer spriteRenderer;
     private Color originalColor;
@@ -21,8 +21,8 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
         SetSkin();
     }
 
-    void SetSkin()
-    {
+    void SetSkin(string skinName;)
+    { 
       #if UNITY_EDITOR
       spriteRenderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Peoes/" + this.skinName);
       #endif

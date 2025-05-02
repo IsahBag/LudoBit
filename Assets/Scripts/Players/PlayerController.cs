@@ -10,11 +10,11 @@ public class PlayerController : MonoBehaviour
 
     }
 
-    public void SetPieceSkin()
+    public void SetPieceSkin(string Skin)
     {
         foreach(var p in pieces)
         {
-          p.skinName = "blueStandart.png";
+          p.SetSkin(Skin);
         }
     }
 

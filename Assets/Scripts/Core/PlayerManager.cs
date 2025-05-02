@@ -35,7 +35,26 @@ public class PlayerManager : MonoBehaviour
 
         if (player.GameObject().name == "YellowPlayer")
         {
-          player.SetPieceSkin();
+            player.SetPieceSkin("yellowStandart.png");
+            return;
+        }
+
+        if (player.GameObject().name == "BluePlayer")
+        {
+            player.SetPieceSkin("blueStandart.png");
+            return;
+        }
+
+        if (player.GameObject().name == "RedPlayer")
+        {
+            player.SetPieceSkin("redStandart.png");
+            return;
+        }
+
+        if (player.GameObject().name == "GreenPlayer")
+        {
+          player.SetPieceSkin("greenStandart.png");
+          return;
         }
     }
 
@@ -59,10 +78,11 @@ public class PlayerManager : MonoBehaviour
     {
         List<PlayerPiece> movable = new List<PlayerPiece>();
         var autoMove = GetCurrentPlayer().HasExactlyOneValidPiece();
-        if (autoMove != null && roll != 6) {
-          Debug.Log("Movendo Jogador Automaticamente");
-          autoMove.Move(roll);
-          NextTurn();
+        if (autoMove != null && roll != 6)
+        {
+            Debug.Log("Movendo Jogador Automaticamente");
+            autoMove.Move(roll);
+            NextTurn();
         }
 
         foreach (var piece in GetCurrentPlayer().pieces)
