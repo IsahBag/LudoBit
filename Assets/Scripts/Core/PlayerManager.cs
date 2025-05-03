@@ -33,11 +33,17 @@ public class PlayerManager : MonoBehaviour
         players.Add(player);
     }
 
-    public void NextTurn()
+    public void NextTurn(string next = null)
     {
-        players[currentPlayerIndex].DisableTurn();
-        currentPlayerIndex = (currentPlayerIndex + 1) % players.Count;
-        players[currentPlayerIndex].EnableTurn();
+      if (!string.IsNullOrEmpty(next) && next == "repeat") 
+      {
+        Debug.Log("Repetindo jogada: peça nova");
+        return;
+      }
+
+      players[currentPlayerIndex].DisableTurn();
+      currentPlayerIndex = (currentPlayerIndex + 1) % players.Count;
+      players[currentPlayerIndex].EnableTurn();
     }
 
     public PlayerController GetCurrentPlayer()
@@ -90,13 +96,23 @@ public class PlayerManager : MonoBehaviour
 
         if (selectedPiece != null) selectedPiece.SetSelected(false);
 
+        string newPiece = null;
+
+        if (piece.currentStep == -1)
+        {
+          newPiece = "repeat";
+        }
+        Debug.Log(newPiece);
+
         selectedPiece = piece;
         selectedPiece.SetSelected(true);
-        selectedPiece.Move(rolledValue);
+        selectedPiece.Move(rolledValue, newPiece);
 
         ClearSelection();
         selectedPiece = null;
         canSelect = false;
+
+
     }
 
     public void ClearSelection()
