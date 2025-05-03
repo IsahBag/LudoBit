@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Unity.VisualScripting; // Usado em player.GameObject().name == "YellowPlayer"
 using UnityEngine;
 
 public class PlayerManager : MonoBehaviour
@@ -31,6 +32,11 @@ public class PlayerManager : MonoBehaviour
     public void RegisterPlayer(PlayerController player)
     {
         players.Add(player);
+
+        // TODO: Set skin default
+        string playerName = player.GameObject().name.Replace("Player", "");
+        string skinFileName = $"{playerName.ToLower()}Standart.png";
+        player.SetPieceSkin(skinFileName);
     }
 
     public void NextTurn()
@@ -52,7 +58,7 @@ public class PlayerManager : MonoBehaviour
 
         // Passa para o próximo jogador
         currentPlayerIndex = (currentPlayerIndex + 1) % players.Count;
-        
+
         // Inicia novo turno
         players[currentPlayerIndex].EnableTurn();
         TurnTimer.Instance.StartTimer(); // Reinicia o timer para o novo jogador
@@ -71,30 +77,38 @@ public class PlayerManager : MonoBehaviour
 
     public List<PlayerPiece> GetMovablePieces(int roll)
     {
-      var currentPlayer = GetCurrentPlayer();
-      var movablePieces = new List<PlayerPiece>();
+        var currentPlayer = GetCurrentPlayer();
+        var movablePieces = new List<PlayerPiece>();
 
-      var autoMovablePiece = currentPlayer.HasExactlyOneValidPiece();  
-      if (autoMovablePiece != null && roll != 6) {
-          Debug.Log("Movendo Jogador Automaticamente");
-          autoMovablePiece.Move(roll);
-          movablePieces = null;
-          return movablePieces;
-      }
+        var autoMove = GetCurrentPlayer().HasExactlyOneValidPiece();
+        if (autoMove != null && roll != 6)
+        {
+            Debug.Log("Movendo Jogador Automaticamente");
+            autoMove.Move(roll);
+            NextTurn();
+        }
+        var autoMovablePiece = currentPlayer.HasExactlyOneValidPiece();
+        if (autoMovablePiece != null && roll != 6)
+        {
+            Debug.Log("Movendo Jogador Automaticamente");
+            autoMovablePiece.Move(roll);
+            movablePieces = null;
+            return movablePieces;
+        }
 
-      foreach (var piece in GetCurrentPlayer().pieces)
-      {
-          if (IsPieceMovable(piece, roll))
-          {
-              movablePieces.Add(piece);
-          }
-      }
+        foreach (var piece in GetCurrentPlayer().pieces)
+        {
+            if (IsPieceMovable(piece, roll))
+            {
+                movablePieces.Add(piece);
+            }
+        }
         return movablePieces;
     }
 
     private bool IsPieceMovable(PlayerPiece piece, int roll)
     {
-      return (piece.currentStep == -1 && roll == 6) || (piece.currentStep >= 0);
+        return (piece.currentStep == -1 && roll == 6) || (piece.currentStep >= 0);
     }
 
     public void SelectPiece(PlayerPiece piece)
@@ -136,7 +150,7 @@ public class PlayerManager : MonoBehaviour
         {
             foreach (var piece in player.pieces)
             {
-                if (piece.currentStep >= 0 && 
+                if (piece.currentStep >= 0 &&
                     BoardManager.Instance.GetStep(piece.color, piece.currentStep) == stepPosition)
                 {
                     if (!countByColor.ContainsKey(piece.color))
@@ -170,7 +184,7 @@ public class PlayerManager : MonoBehaviour
 
             foreach (var piece in player.pieces)
             {
-                if (piece.currentStep >= 0 && 
+                if (piece.currentStep >= 0 &&
                     BoardManager.Instance.GetStep(piece.color, piece.currentStep) == pos)
                 {
                     enemiesOnSameSpot.Add(piece);
