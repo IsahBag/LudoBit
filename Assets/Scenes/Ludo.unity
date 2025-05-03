@@ -4631,7 +4631,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   redPath:
-  - {fileID: 0}
   - {fileID: 893298811}
   - {fileID: 931530136}
   - {fileID: 1216661268}
@@ -4693,7 +4692,6 @@ MonoBehaviour:
   - {fileID: 36943399}
   - {fileID: 1811402127}
   bluePath:
-  - {fileID: 0}
   - {fileID: 2033118614}
   - {fileID: 1847918977}
   - {fileID: 1707889596}
@@ -4755,7 +4753,6 @@ MonoBehaviour:
   - {fileID: 1651319656}
   - {fileID: 2107438489}
   greenPath:
-  - {fileID: 0}
   - {fileID: 1700795080}
   - {fileID: 1829648743}
   - {fileID: 940598319}
@@ -4817,7 +4814,6 @@ MonoBehaviour:
   - {fileID: 579857540}
   - {fileID: 0}
   yellowPath:
-  - {fileID: 0}
   - {fileID: 1169580287}
   - {fileID: 425128823}
   - {fileID: 1764681215}
