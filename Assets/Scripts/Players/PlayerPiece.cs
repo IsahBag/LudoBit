@@ -18,13 +18,12 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
         originalColor = spriteRenderer.color;
-        SetSkin();
     }
 
-    void SetSkin(string skinName;)
+    public void SetSkin(string skinName)
     { 
       #if UNITY_EDITOR
-      spriteRenderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Peoes/" + this.skinName);
+      spriteRenderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Peoes/" + skinName);
       #endif
     }
 

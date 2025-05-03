@@ -33,29 +33,10 @@ public class PlayerManager : MonoBehaviour
     {
         players.Add(player);
 
-        if (player.GameObject().name == "YellowPlayer")
-        {
-            player.SetPieceSkin("yellowStandart.png");
-            return;
-        }
-
-        if (player.GameObject().name == "BluePlayer")
-        {
-            player.SetPieceSkin("blueStandart.png");
-            return;
-        }
-
-        if (player.GameObject().name == "RedPlayer")
-        {
-            player.SetPieceSkin("redStandart.png");
-            return;
-        }
-
-        if (player.GameObject().name == "GreenPlayer")
-        {
-          player.SetPieceSkin("greenStandart.png");
-          return;
-        }
+        // TODO: Set skin default
+        string playerName = player.GameObject().name.Replace("Player", "");
+        string skinFileName = $"{playerName.ToLower()}Standart.png";
+        player.SetPieceSkin(skinFileName);
     }
 
     public void NextTurn()
