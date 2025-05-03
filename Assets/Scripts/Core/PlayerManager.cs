@@ -56,6 +56,8 @@ public class PlayerManager : MonoBehaviour
         // Inicia novo turno
         players[currentPlayerIndex].EnableTurn();
         TurnTimer.Instance.StartTimer(); // Reinicia o timer para o novo jogador
+
+        DiceController.Instance.EnableRollButton();
     }
 
     public PlayerController GetCurrentPlayer()
