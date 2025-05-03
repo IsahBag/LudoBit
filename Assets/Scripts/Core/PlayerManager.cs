@@ -35,9 +35,27 @@ public class PlayerManager : MonoBehaviour
 
     public void NextTurn()
     {
+        // Finaliza o turno atual
+        ClearSelection();
+        SetRolledValue(0);
+        AllowSelection(false);
+
+        if (selectedPiece != null)
+        {
+            selectedPiece.SetSelected(false);
+            selectedPiece = null;
+        }
+
+        TurnTimer.Instance.StopTimer(); // Garante que o timer seja interrompido
+
         players[currentPlayerIndex].DisableTurn();
+
+        // Passa para o próximo jogador
         currentPlayerIndex = (currentPlayerIndex + 1) % players.Count;
+        
+        // Inicia novo turno
         players[currentPlayerIndex].EnableTurn();
+        TurnTimer.Instance.StartTimer(); // Reinicia o timer para o novo jogador
     }
 
     public PlayerController GetCurrentPlayer()
@@ -110,18 +128,32 @@ public class PlayerManager : MonoBehaviour
 
     public bool IsBlockedByEnemy(Transform stepPosition, string movingColor)
     {
-        int enemyCount = 0;
+        Dictionary<string, int> countByColor = new();
+
         foreach (var player in players)
         {
-            if (player.pieces[0].color == movingColor) continue;
-
             foreach (var piece in player.pieces)
             {
-                if (piece.currentStep >= 0 && BoardManager.Instance.GetStep(piece.color, piece.currentStep) == stepPosition)
-                    enemyCount++;
+                if (piece.currentStep >= 0 && 
+                    BoardManager.Instance.GetStep(piece.color, piece.currentStep) == stepPosition)
+                {
+                    if (!countByColor.ContainsKey(piece.color))
+                        countByColor[piece.color] = 0;
+
+                    countByColor[piece.color]++;
+                }
             }
         }
-        return enemyCount >= 2;
+
+        foreach (var kvp in countByColor)
+        {
+            if (kvp.Key != movingColor && kvp.Value >= 2)
+            {
+                return true; // Bloqueado por duas peças de outra cor
+            }
+        }
+
+        return false;
     }
 
     public void CheckCapture(PlayerPiece mover)
@@ -132,20 +164,21 @@ public class PlayerManager : MonoBehaviour
         {
             if (player.pieces[0].color == mover.color) continue;
 
-            int sameSpot = 0;
-            PlayerPiece toCapture = null;
+            List<PlayerPiece> enemiesOnSameSpot = new();
 
             foreach (var piece in player.pieces)
             {
-                if (piece.currentStep >= 0 && BoardManager.Instance.GetStep(piece.color, piece.currentStep) == pos)
+                if (piece.currentStep >= 0 && 
+                    BoardManager.Instance.GetStep(piece.color, piece.currentStep) == pos)
                 {
-                    sameSpot++;
-                    toCapture = piece;
+                    enemiesOnSameSpot.Add(piece);
                 }
             }
 
-            if (sameSpot == 1 && toCapture != null)
+            if (enemiesOnSameSpot.Count == 1)
             {
+                var toCapture = enemiesOnSameSpot[0];
+
                 Debug.Log($"Peça {toCapture.color} capturada!");
                 toCapture.currentStep = -1;
                 toCapture.transform.position = toCapture.GetStartPosition();
