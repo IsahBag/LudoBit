@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: bbb01adf75fb9a142af36a40487f83be
+guid: 6f896e4e555ced747a7974570d313a26
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5399264915084365344
-    second: CriarSala_0
+      213: 8745405456112055921
+    second: CriarSala 1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,7 +100,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: CriarSala_0
+      name: CriarSala 1_0
       rect:
         serializedVersion: 2
         x: 0
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 0e1ba209a25f115b0800000000000000
-      internalID: -5399264915084365344
+      spriteID: 176725c5debed5970800000000000000
+      internalID: 8745405456112055921
       vertices: []
       indices: 
       edges: []
@@ -134,7 +134,8 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      CriarSala 1_0: 8745405456112055921
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

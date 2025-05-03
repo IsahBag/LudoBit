@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 0ed6977e065571648ab3b8f66cbd8414
+guid: ae1a1c8f60fc4ea4bb32ddae9bda80dc
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -3647311470809056280
-    second: ProcurarSalas_0
+      213: -3247404341861924651
+    second: ProcurarSalas 1_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -100,7 +100,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: ProcurarSalas_0
+      name: ProcurarSalas 1_0
       rect:
         serializedVersion: 2
         x: 0
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 8ebf735aa85226dc0800000000000000
-      internalID: -3647311470809056280
+      spriteID: 5d04241e4f6eee2d0800000000000000
+      internalID: -3247404341861924651
       vertices: []
       indices: 
       edges: []
@@ -134,7 +134,8 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      ProcurarSalas 1_0: -3247404341861924651
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
