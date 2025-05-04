@@ -72,6 +72,7 @@
     <Compile Include="Assets\Scripts\Players\PlayerPiece.cs" />
     <Compile Include="Assets\Scripts\Core\DiceController.cs" />
     <Compile Include="Assets\Scripts\Core\GameManager.cs" />
+    <Compile Include="Assets\Scripts\UI\LevelManager.cs" />
     <Compile Include="Assets\Scripts\Audio\SoundManager.cs" />
   </ItemGroup>
   <ItemGroup>
