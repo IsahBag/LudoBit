@@ -1,6 +1,7 @@
 using Unity.VisualScripting;
 using UnityEditor;
 using UnityEditor.VersionControl;
+
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -9,7 +10,7 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
     public string color;
     public int currentStep = -1;
     public bool isSelected = false;
-    
+
 
     private SpriteRenderer spriteRenderer;
     private Color originalColor;
@@ -21,10 +22,10 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
     }
 
     public void SetSkin(string skinName)
-    { 
-      #if UNITY_EDITOR
-      spriteRenderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Peoes/" + skinName);
-      #endif
+    {
+#if UNITY_EDITOR
+        spriteRenderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Peoes/" + skinName);
+#endif
     }
 
     public void OnPointerClick(PointerEventData eventData)
@@ -38,9 +39,9 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
         spriteRenderer.color = selected ? Color.yellow : originalColor;
     }
 
-    public void Move(int steps)
+    public void Move(int steps, string next = null)
     {
-        StartCoroutine(MoveSteps(steps));
+        StartCoroutine(MoveSteps(steps, next));
     }
 
     public Vector3 GetStartPosition()
@@ -48,7 +49,7 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
         return transform.parent.position;
     }
 
-    System.Collections.IEnumerator MoveSteps(int steps)
+    System.Collections.IEnumerator MoveSteps(int steps, string next = null)
     {
         for (int i = 0; i < steps; i++)
         {
@@ -69,6 +70,6 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
         }
 
         PlayerManager.Instance.CheckCapture(this);
-        PlayerManager.Instance.NextTurn();
+        PlayerManager.Instance.NextTurn(next);
     }
 }
