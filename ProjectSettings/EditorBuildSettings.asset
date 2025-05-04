@@ -6,8 +6,32 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/Scenes/Login.unity
+    guid: a022e1eb816870441a30b5be326eca0e
+  - enabled: 1
+    path: Assets/Scenes/Cadastro.unity
+    guid: e408968f23e294249b6e0b3e758704e7
+  - enabled: 1
+    path: Assets/Scenes/HomePage.unity
+    guid: 849ea90a05593b8439fa8fca91e35dbd
+  - enabled: 1
+    path: Assets/Scenes/Loading.unity
+    guid: a81ae762ec80f074d9fd763a6648d0b2
+  - enabled: 1
     path: Assets/Scenes/Ludo.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
+  - enabled: 1
+    path: Assets/Scenes/ProcurarSala.unity
+    guid: 76a0889a86880884d8d0a134c4674633
+  - enabled: 1
+    path: Assets/Scenes/Sala.unity
+    guid: fc8bb054c8addc541a061d0499c092a7
+  - enabled: 1
+    path: Assets/Scenes/Perfil.unity
+    guid: 56b70f227e00d724abe38545903ee4b2
+  - enabled: 1
+    path: Assets/Scenes/ComprarMoedas.unity
+    guid: 9739e41fd53b5dc459ed0f29e7a058ac
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0
