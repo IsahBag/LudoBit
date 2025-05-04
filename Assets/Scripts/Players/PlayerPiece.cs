@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.VersionControl;
 
 using UnityEngine;
+using UnityEngine.Animations;
 using UnityEngine.EventSystems;
 
 public class PlayerPiece : MonoBehaviour, IPointerClickHandler
@@ -11,12 +12,15 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
     public int currentStep = -1;
     public bool isSelected = false;
 
+    public Vector3 startPosition;
+
 
     private SpriteRenderer spriteRenderer;
     private Color originalColor;
 
     void Start()
     {
+        startPosition = transform.position;
         spriteRenderer = GetComponent<SpriteRenderer>();
         originalColor = spriteRenderer.color;
     }
@@ -46,6 +50,7 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
 
     public Vector3 GetStartPosition()
     {
+        Debug.Log("Parent Position = " + transform.parent.position);
         return transform.parent.position;
     }
 

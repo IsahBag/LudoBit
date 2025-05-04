@@ -1,20 +1,31 @@
+using System.Collections.Generic;
+using System.Numerics;
+using UnityEditor;
 using UnityEngine;
 
 public class PlayerController : MonoBehaviour
 {
+    public static PlayerController Instance;
     public PlayerPiece[] pieces;
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject); // Evita duplicatas
+            return;
+        }
+    }
 
     void Start()
     {
         PlayerManager.Instance.RegisterPlayer(this);
-
     }
 
     public void SetPieceSkin(string Skin)
     {
-        foreach(var p in pieces)
+        foreach (var p in pieces)
         {
-          p.SetSkin(Skin);
+            p.SetSkin(Skin);
         }
     }
 
@@ -45,7 +56,7 @@ public class PlayerController : MonoBehaviour
     {
         pieces[0].Move(diceValue);
     }
-  
+
     public PlayerPiece HasExactlyOneValidPiece()
     {
         PlayerPiece foundPiece = null;

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
-using Unity.VisualScripting; // Usado em player.GameObject().name == "YellowPlayer"
+using System.Security.Cryptography;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class PlayerManager : MonoBehaviour
@@ -8,7 +9,7 @@ public class PlayerManager : MonoBehaviour
 
     public List<PlayerController> players = new List<PlayerController>();
     private int currentPlayerIndex = 0;
-
+    private int startPlayerSort;
     public PlayerPiece selectedPiece;
     private bool canSelect = false;
     private int rolledValue = 0;
@@ -25,7 +26,8 @@ public class PlayerManager : MonoBehaviour
     {
         if (players.Count > 0)
         {
-            players[0].EnableTurn();
+            startPlayerSort = UnityEngine.Random.Range(1, 4);
+            players[startPlayerSort].EnableTurn();
         }
     }
 
@@ -33,7 +35,6 @@ public class PlayerManager : MonoBehaviour
     {
         players.Add(player);
 
-        // TODO: Set skin default
         string playerName = player.GameObject().name.Replace("Player", "");
         string skinFileName = $"{playerName.ToLower()}Standart.png";
         player.SetPieceSkin(skinFileName);
@@ -171,13 +172,17 @@ public class PlayerManager : MonoBehaviour
         {
             foreach (var piece in player.pieces)
             {
-                if (piece.currentStep >= 0 &&
-                    BoardManager.Instance.GetStep(piece.color, piece.currentStep) == stepPosition)
+                if (piece.currentStep >= 0)
                 {
-                    if (!countByColor.ContainsKey(piece.color))
-                        countByColor[piece.color] = 0;
-
-                    countByColor[piece.color]++;
+                    Vector3 piecePosition = BoardManager.Instance.GetStep(piece.color, piece.currentStep).position;
+                    if (piecePosition == stepPosition.position)
+                    {
+                        if (!countByColor.ContainsKey(piece.color))
+                        {
+                            countByColor[piece.color] = 0;
+                        }
+                        countByColor[piece.color]++;
+                    }
                 }
             }
         }
@@ -195,30 +200,36 @@ public class PlayerManager : MonoBehaviour
 
     public void CheckCapture(PlayerPiece mover)
     {
-        Transform pos = BoardManager.Instance.GetStep(mover.color, mover.currentStep);
+        Vector3 pos = BoardManager.Instance.GetStep(mover.color, mover.currentStep).position;
 
         foreach (var player in players)
         {
             if (player.pieces[0].color == mover.color) continue;
 
-            List<PlayerPiece> enemiesOnSameSpot = new();
+            List<PlayerPiece> enemiesOnSameSpot = new List<PlayerPiece>();
 
             foreach (var piece in player.pieces)
             {
-                if (piece.currentStep >= 0 &&
-                    BoardManager.Instance.GetStep(piece.color, piece.currentStep) == pos)
+                Debug.Log("piece.currentStep = " + piece.currentStep);
+                if (piece.currentStep >= 0)
                 {
-                    enemiesOnSameSpot.Add(piece);
+                    Vector3 enemyPosition = BoardManager.Instance.GetStep(piece.color, piece.currentStep).position;
+                    if (enemyPosition == pos)
+                    {
+                        enemiesOnSameSpot.Add(piece);
+                        Debug.Log("enemiesOnSameSpot on same spot =" + enemiesOnSameSpot);
+                    }
                 }
             }
 
             if (enemiesOnSameSpot.Count == 1)
             {
+
                 var toCapture = enemiesOnSameSpot[0];
 
                 Debug.Log($"Peça {toCapture.color} capturada!");
                 toCapture.currentStep = -1;
-                toCapture.transform.position = toCapture.GetStartPosition();
+                toCapture.transform.position = toCapture.startPosition;
             }
         }
     }
