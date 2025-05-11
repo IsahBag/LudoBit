@@ -8,6 +8,7 @@ public class PlayerManager : MonoBehaviour
     public static PlayerManager Instance;
 
     public List<PlayerController> players = new List<PlayerController>();
+    private readonly List<string> turnOrder = new() { "RED", "GREEN", "YELLOW", "BLUE" };
     private int currentPlayerIndex = 0;
     private int startPlayerSort;
     public PlayerPiece selectedPiece;
@@ -26,8 +27,14 @@ public class PlayerManager : MonoBehaviour
     {
         if (players.Count > 0)
         {
-            startPlayerSort = UnityEngine.Random.Range(1, 4);
-            players[startPlayerSort].EnableTurn();
+            players.Sort((a, b) =>
+            {
+                int indexA = turnOrder.IndexOf(a.pieces[0].color);
+                int indexB = turnOrder.IndexOf(b.pieces[0].color);
+                return indexA.CompareTo(indexB);
+            });
+            currentPlayerIndex = UnityEngine.Random.Range(0, players.Count);
+            players[currentPlayerIndex].EnableTurn();
         }
     }
 
@@ -71,11 +78,6 @@ public class PlayerManager : MonoBehaviour
             Debug.Log("Repetindo jogada: peça nova");
             return;
         }
-
-        players[currentPlayerIndex].DisableTurn();
-        currentPlayerIndex = (currentPlayerIndex + 1) % players.Count;
-        players[currentPlayerIndex].EnableTurn();
-
     }
 
     public PlayerController GetCurrentPlayer()
@@ -228,6 +230,7 @@ public class PlayerManager : MonoBehaviour
                 var toCapture = enemiesOnSameSpot[0];
 
                 Debug.Log($"Peça {toCapture.color} capturada!");
+                SoundManager.Instance.PlayCapture();
                 toCapture.currentStep = -1;
                 toCapture.transform.position = toCapture.startPosition;
             }

@@ -24,8 +24,14 @@ public class DiceController : MonoBehaviour
   {
     Debug.Log(rollButton.enabled);
     DisableRollButon();
+
     int roll = Random.Range(1, 7);
     Debug.Log("Rolou: " + roll);
+
+    StartCoroutine(RollDiceAnimation(roll));
+
+    SoundManager.Instance.PlayDice();
+
     UpdateDiceFace(roll);
 
     PlayerAction(roll);
@@ -66,4 +72,37 @@ public class DiceController : MonoBehaviour
   {
     rollButton.interactable = true;
   }
+
+  System.Collections.IEnumerator RollDiceAnimation(int result)
+  {
+      int totalFaces = diceFaces.Length;
+      int totalSteps = totalFaces * 2 + result - 1; // 2 voltas + resultado
+
+      int currentIndex = 0;
+
+      for (int i = 0; i < totalSteps; i++)
+      {
+          // Desativa todas as faces
+          for (int j = 0; j < totalFaces; j++)
+          {
+              diceFaces[j].SetActive(false);
+          }
+
+          // Ativa a próxima face
+          diceFaces[currentIndex].SetActive(true);
+
+          currentIndex = (currentIndex + 1) % totalFaces;
+
+          yield return new WaitForSeconds(0.07f); // velocidade da rotação
+      }
+
+      // Corrige para ativar apenas o resultado final
+      for (int j = 0; j < totalFaces; j++)
+      {
+          diceFaces[j].SetActive(j == result - 1);
+      }
+
+      PlayerAction(result); // Agora sim, executa a lógica do turno
+  }
+
 }

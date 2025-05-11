@@ -27,9 +27,9 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
 
     public void SetSkin(string skinName)
     {
-#if UNITY_EDITOR
-        spriteRenderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Peoes/" + skinName);
-#endif
+        #if UNITY_EDITOR
+                spriteRenderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Peoes/" + skinName);
+        #endif
     }
 
     public void OnPointerClick(PointerEventData eventData)

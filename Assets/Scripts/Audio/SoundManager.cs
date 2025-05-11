@@ -4,10 +4,10 @@ public class SoundManager : MonoBehaviour
 {
     public static SoundManager Instance;
 
-    public AudioClip buttonClip;
-    public AudioClip dismissalClip;
     public AudioClip diceClip;
+    public AudioClip captureClip;
     public AudioClip winClip;
+    public AudioClip backgroundMusic;
 
     private AudioSource audioSource;
 
@@ -17,16 +17,23 @@ public class SoundManager : MonoBehaviour
         else Destroy(gameObject);
 
         audioSource = GetComponent<AudioSource>() ?? gameObject.AddComponent<AudioSource>();
+        audioSource.loop = true;
+        audioSource.clip = backgroundMusic;
+        audioSource.Play();
     }
 
-    public void PlayButton() => PlaySound(buttonClip);
-    public void PlayDismissal() => PlaySound(dismissalClip);
     public void PlayDice() => PlaySound(diceClip);
+    public void PlayCapture() => PlaySound(captureClip);
     public void PlayWin() => PlaySound(winClip);
 
     void PlaySound(AudioClip clip)
     {
         if (clip != null)
             audioSource.PlayOneShot(clip);
+    }
+
+    public void ToggleMute()
+    {
+        audioSource.mute = !audioSource.mute;
     }
 }
