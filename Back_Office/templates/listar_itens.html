@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Gerenciador de Itens - Ludo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container py-5">
+    <h1 class="mb-4">Lista de Itens</h1>
+
+    <a href="/novo_item" class="btn btn-primary mb-3">Adicionar Novo Item</a>
+    <a href="/" class="btn btn-secondary mb-3">Voltar para o Início</a>
+
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Categoria</th>
+                <th>Nome</th>
+                <th>Descrição</th>
+                <th>Grátis?</th>
+                <th>Moedas</th>
+                <th>Vitórias</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in itens %}
+            <tr>
+                <td>{{ item.ID_Item }}</td>
+                <td>{{ item.Tipo_Item }}</td>
+                <td>{{ item.Nome }}</td>
+                <td>{{ item.Descricao }}</td>
+                <td>{{ 'Sim' if item.EhGratis else 'Não' }}</td>
+                <td>{{ item.ValorMoedas }}</td>
+                <td>{{ item.Num_Vitorias }}</td>
+                <td>
+                    <a href="/editar_item/{{ item.ID_Item }}" class="btn btn-sm btn-warning">Editar</a>
+                    <a href="{{ url_for('confirmar_delete_item', id=item.ID_Item) }}" class="btn btn-sm btn-danger">Excluir</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>

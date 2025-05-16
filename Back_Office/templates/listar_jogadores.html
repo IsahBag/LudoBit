@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Lista de Jogadores</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container py-5">
+    <h1 class="mb-4">Jogadores Cadastrados</h1>
+    <a href="/novo_jogador" class="btn btn-success mb-3">Adicionar Novo Jogador</a>
+    <a href="/" class="btn btn-secondary mb-3">Voltar para o Início</a>
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nome de Usuário</th>
+                <th>Email</th>
+                <th>Moedas</th>
+                <th>Partidas</th>
+                <th>Vitórias</th>
+                <th>Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for jogador in jogadores %}
+            <tr>
+                <td>{{ jogador.ID_Jogador }}</td>
+                <td>{{ jogador.NomeUsuario }}</td>
+                <td>{{ jogador.Email }}</td>
+                <td>{{ jogador.Moedas }}</td>
+                <td>{{ jogador.Partidas }}</td>
+                <td>{{ jogador.Vitorias }}</td>
+                <td>
+                    <a href="/editar_jogador/{{ jogador.ID_Jogador }}" class="btn btn-warning btn-sm">Editar</a>
+                    <a href="/confirmar_delete_jogador/{{ jogador.ID_Jogador }}" class="btn btn-danger btn-sm">Excluir</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>

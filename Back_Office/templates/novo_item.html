@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Novo Item</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container py-5">
+    <h2>Adicionar Novo Item</h2>
+    <form method="post" action="/novo_item">
+        <div class="mb-3">
+            <label for="Tipo_Item" class="form-label">Categoria</label>
+            <select class="form-select" id="Tipo_Item" name="Tipo_Item" required>
+              <option value="skin">skin</option>
+              <option value="poder">poder</option>
+            </select>
+          </div>
+        <div class="mb-3">
+            <label class="form-label">Nome</label>
+            <input type="text" name="Nome" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Descrição</label>
+            <textarea name="Descricao" class="form-control" required></textarea>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">URL da Imagem (opcional)</label>
+            <input type="text" name="Imagem" class="form-control">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">É Grátis?</label>
+            <select name="EhGratis" class="form-select">
+                <option value="0">Não</option>
+                <option value="1">Sim</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Valor em Moedas</label>
+            <input type="number" name="ValorMoedas" class="form-control" value="0">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Número de Vitórias</label>
+            <input type="number" name="Num_Vitorias" class="form-control" value="0">
+        </div>
+        <button type="submit" class="btn btn-success">Salvar</button>
+        <a href="/listar_itens" class="btn btn-secondary">Voltar</a>
+    </form>
+</body>
+</html>
