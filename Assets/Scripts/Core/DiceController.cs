@@ -101,8 +101,6 @@ public class DiceController : MonoBehaviour
       {
           diceFaces[j].SetActive(j == result - 1);
       }
-
-      PlayerAction(result); // Agora sim, executa a lógica do turno
   }
 
 }
