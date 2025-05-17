@@ -33,7 +33,7 @@ public class PlayerController : MonoBehaviour
     {
         Debug.Log($"É a vez do jogador: {pieces[0].color}");
         TurnTimer.Instance.StartTimer();
-
+        
         QuadrantHighlighter.Instance.Highlight(pieces[0].color);
     }
 

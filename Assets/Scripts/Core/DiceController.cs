@@ -1,4 +1,3 @@
-using System.Net.NetworkInformation;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -20,17 +19,20 @@ public class DiceController : MonoBehaviour
     DontDestroyOnLoad(gameObject); // Opcional: mantém entre cenas
   }
 
-  public void RollDice()
+  public void OnRollButtonPressed()
   {
-    Debug.Log(rollButton.enabled);
+    StartCoroutine(RollDice());
+  }
+
+  public System.Collections.IEnumerator RollDice()
+  {
     DisableRollButon();
 
     int roll = Random.Range(1, 7);
-    Debug.Log("Rolou: " + roll);
-
-    StartCoroutine(RollDiceAnimation(roll));
 
     SoundManager.Instance.PlayDice();
+
+    yield return StartCoroutine(RollDiceAnimation(roll));
 
     UpdateDiceFace(roll);
 
