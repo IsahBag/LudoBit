@@ -1,16 +1,22 @@
 from flask import Flask, request, jsonify, render_template, redirect
 import pyodbc
-import config
+import os
 
 app = Flask(__name__)
 
+server = os.getenv("DB_SERVER")
+database = os.getenv("DB_NAME")
+username = os.getenv("DB_USERNAME")
+password = os.getenv("DB_PASSWORD")
+driver = os.getenv("DB_DRIVER")
+
 # Configuração do SQL Server
 conn_string = (
-    f'DRIVER={config.driver};'
-    f'SERVER={config.server};'
-    f'DATABASE={config.database};'
-    f'UID={config.username};'
-    f'PWD={config.password};'
+    f'DRIVER={driver};'
+    f'SERVER={server};'
+    f'DATABASE={database};'
+    f'UID={username};'
+    f'PWD={password};'
     f'Encrypt=yes;'
     f'TrustServerCertificate=no;'
     f'Connection Timeout=30;'
