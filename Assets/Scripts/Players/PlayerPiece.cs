@@ -1,9 +1,5 @@
-using Unity.VisualScripting;
 using UnityEditor;
-using UnityEditor.VersionControl;
-
 using UnityEngine;
-using UnityEngine.Animations;
 using UnityEngine.EventSystems;
 
 public class PlayerPiece : MonoBehaviour, IPointerClickHandler
@@ -12,8 +8,8 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
     public int currentStep = -1;
     public bool isSelected = false;
 
-    public Vector3 startPosition;
 
+    public Vector3 startPosition;
 
     private SpriteRenderer spriteRenderer;
     private Color originalColor;
@@ -25,15 +21,24 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
         originalColor = spriteRenderer.color;
     }
 
-    public void SetSkin(string skinName)
+    public void SetSkin(string skinName = "Standard")
     {
-        #if UNITY_EDITOR
-                spriteRenderer.sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Peoes/" + skinName);
-        #endif
-    }
+        var sprite = SkinManager.LoadPawnSprite(skinName, color);
+        if (sprite != null)
+        {
+            if (spriteRenderer == null)
+                spriteRenderer = GetComponent<SpriteRenderer>();
 
+            spriteRenderer.sprite = sprite;
+        }
+        else
+        {
+            Debug.LogError($"Não foi possível carregar o sprite para skin '{skinName}' e cor '{color}'.");
+        }
+    }
     public void OnPointerClick(PointerEventData eventData)
     {
+        Debug.Log("Clicou na peça");
         PlayerManager.Instance.SelectPiece(this);
     }
 

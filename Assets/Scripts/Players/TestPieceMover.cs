@@ -13,4 +13,5 @@ public class TestPieceMover : MonoBehaviour
             PlayerManager.Instance.CheckCapture(pieceToMove);
         }
     }
+
 }
