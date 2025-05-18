@@ -27,7 +27,7 @@ conn_string = (
 def listar_itens():
     conn = pyodbc.connect(conn_string)
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM itens")
+    cursor.execute("SELECT * FROM Itens")
     colunas = [column[0] for column in cursor.description]
     resultado = [dict(zip(colunas, row)) for row in cursor.fetchall()]
     conn.close()
@@ -40,10 +40,9 @@ def criar_item():
     conn = pyodbc.connect(conn_string)
     cursor = conn.cursor()
     cursor.execute("""
-        INSERT INTO itens (Tipo_Item, Nome, Descricao, Imagem, EhGratis, ValorMoedas, Num_Vitorias)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO Itens (Nome, Descricao, Imagem, EhGratis, ValorMoedas, Num_Vitorias)
+        VALUES (?, ?, ?, ?, ?, ?)
     """, (
-        dados['Tipo_Item'],
         dados['Nome'],
         dados['Descricao'],
         dados.get('Imagem'),
@@ -62,8 +61,7 @@ def atualizar_item(id):
     conn = pyodbc.connect(conn_string)
     cursor = conn.cursor()
     cursor.execute("""
-        UPDATE itens SET 
-            Tipo_Item = ?, 
+        UPDATE Itens SET 
             Nome = ?, 
             Descricao = ?, 
             Imagem = ?, 
@@ -72,7 +70,6 @@ def atualizar_item(id):
             Num_Vitorias = ?
         WHERE ID_Item = ?
     """, (
-        dados['Tipo_Item'],
         dados['Nome'],
         dados['Descricao'],
         dados.get('Imagem'),
@@ -104,7 +101,7 @@ def home():
 def listar_itens_html():
     conn = pyodbc.connect(conn_string)
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM itens")
+    cursor.execute("SELECT * FROM Itens")
     colunas = [column[0] for column in cursor.description]
     resultado = [dict(zip(colunas, row)) for row in cursor.fetchall()]
     conn.close()
@@ -118,10 +115,9 @@ def novo_item():
         conn = pyodbc.connect(conn_string)
         cursor = conn.cursor()
         cursor.execute("""
-            INSERT INTO itens (Tipo_Item, Nome, Descricao, Imagem, EhGratis, ValorMoedas, Num_Vitorias)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO Itens (Nome, Descricao, Imagem, EhGratis, ValorMoedas, Num_Vitorias)
+            VALUES (?, ?, ?, ?, ?, ?)
         """, (
-            dados['Tipo_Item'],
             dados['Nome'],
             dados['Descricao'],
             dados.get('Imagem'),
@@ -142,12 +138,11 @@ def editar_item(id):
     if request.method == 'POST':
         dados = request.form
         cursor.execute("""
-            UPDATE itens SET 
-                Tipo_Item = ?, Nome = ?, Descricao = ?, Imagem = ?, 
+            UPDATE Itens SET 
+                Nome = ?, Descricao = ?, Imagem = ?, 
                 EhGratis = ?, ValorMoedas = ?, Num_Vitorias = ?
             WHERE ID_Item = ?
         """, (
-            dados['Tipo_Item'],
             dados['Nome'],
             dados['Descricao'],
             dados.get('Imagem'),
@@ -160,7 +155,7 @@ def editar_item(id):
         conn.close()
         return redirect('/listar_itens')
     else:
-        cursor.execute("SELECT * FROM itens WHERE ID_Item = ?", (id,))
+        cursor.execute("SELECT * FROM Itens WHERE ID_Item = ?", (id,))
         colunas = [column[0] for column in cursor.description]
         item = dict(zip(colunas, cursor.fetchone()))
         conn.close()
@@ -190,7 +185,7 @@ def confirmar_delete_item(id):
 def listar_jogadores():
     conn = pyodbc.connect(conn_string)
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM jogadores")
+    cursor.execute("SELECT * FROM Jogadores")
     colunas = [column[0] for column in cursor.description]
     jogadores = [dict(zip(colunas, row)) for row in cursor.fetchall()]
     conn.close()
@@ -203,15 +198,17 @@ def novo_jogador():
         conn = pyodbc.connect(conn_string)
         cursor = conn.cursor()
         cursor.execute("""
-            INSERT INTO jogadores (NomeUsuario, Email, Senha, Id_Skin, ImagemUsuario, Moedas, Partidas, Vitorias)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO Jogadores (NomeUsuario, Email, Senha, Id_Skin, Tipo_User, ImagemUsuario, Moedas, Gemas, Partidas, Vitorias)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             dados['NomeUsuario'],
             dados['Email'],
             dados['Senha'],
             dados.get('Id_Skin'),
+            dados.get('Tipo_User'),
             dados.get('ImagemUsuario'),
             dados.get('Moedas', 0),
+            dados.get('Gemas', 0),
             dados.get('Partidas', 0),
             dados.get('Vitorias', 0)
         ))
@@ -227,15 +224,17 @@ def editar_jogador(id):
     if request.method == 'POST':
         dados = request.form
         cursor.execute("""
-            UPDATE jogadores SET NomeUsuario=?, Email=?, Senha=?, Id_Skin=?, ImagemUsuario=?, Moedas=?, Partidas=?, Vitorias=?
+            UPDATE Jogadores SET NomeUsuario=?, Email=?, Senha=?, Id_Skin=?, Tipo_User=?, ImagemUsuario=?, Moedas=?, Gemas=?, Partidas=?, Vitorias=?
             WHERE ID_Jogador=?
         """, (
             dados['NomeUsuario'],
             dados['Email'],
             dados['Senha'],
             dados.get('Id_Skin'),
+            dados.get('Tipo_User'),
             dados.get('ImagemUsuario'),
             dados.get('Moedas', 0),
+            dados.get('Gemas', 0),
             dados.get('Partidas', 0),
             dados.get('Vitorias', 0),
             id
@@ -244,7 +243,7 @@ def editar_jogador(id):
         conn.close()
         return redirect('/listar_jogadores')
     else:
-        cursor.execute("SELECT * FROM jogadores WHERE ID_Jogador = ?", (id,))
+        cursor.execute("SELECT * FROM Jogadores WHERE ID_Jogador = ?", (id,))
         colunas = [column[0] for column in cursor.description]
         jogador = dict(zip(colunas, cursor.fetchone()))
         conn.close()
@@ -254,7 +253,7 @@ def editar_jogador(id):
 def confirmar_delete_jogador(id):
     conn = pyodbc.connect(conn_string)
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM jogadores WHERE ID_Jogador = ?", (id,))
+    cursor.execute("SELECT * FROM Jogadores WHERE ID_Jogador = ?", (id,))
     row = cursor.fetchone()
     if row is None:
         conn.close()
@@ -268,7 +267,7 @@ def confirmar_delete_jogador(id):
 def deletar_jogador(id):
     conn = pyodbc.connect(conn_string)
     cursor = conn.cursor()
-    cursor.execute("DELETE FROM jogadores WHERE ID_Jogador = ?", (id,))
+    cursor.execute("DELETE FROM Jogadores WHERE ID_Jogador = ?", (id,))
     conn.commit()
     conn.close()
     return redirect('/listar_jogadores')

@@ -9,13 +9,6 @@
     <h2>Editar Item</h2>
     <form method="post" action="/editar_item/{{ item.ID_Item }}">
         <div class="mb-3">
-            <label for="Tipo_Item" class="form-label">Categoria</label>
-            <select class="form-select" id="Tipo_Item" name="Tipo_Item" required>
-              <option value="skin">Skin</option>
-              <option value="poder">Poder</option>
-            </select>
-          </div>
-        <div class="mb-3">
             <label class="form-label">Nome</label>
             <input type="text" name="Nome" class="form-control" value="{{ item.Nome }}" required>
         </div>

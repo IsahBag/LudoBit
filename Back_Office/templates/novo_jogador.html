@@ -12,8 +12,15 @@
         <div class="mb-3"><label>Email:</label><input type="email" name="Email" class="form-control" required></div>
         <div class="mb-3"><label>Senha:</label><input type="password" name="Senha" class="form-control" required></div>
         <div class="mb-3"><label>ID da Skin:</label><input type="number" name="Id_Skin" class="form-control"></div>
-        <div class="mb-3"><label>Imagem do Usuário (URL):</label><input type="text" name="ImagemUsuario" class="form-control"></div>
+        <div class="mb-3">
+            <label>Tipo de Usuário:</label>
+            <select name="Tipo_User" class="form-select">
+                <option value="user">user</option>
+                <option value="admin">admin</option>
+            </select>
+        </div>
         <div class="mb-3"><label>Moedas:</label><input type="number" name="Moedas" class="form-control" value="0"></div>
+        <div class="mb-3"><label>Gemas:</label><input type="number" name="Gemas" class="form-control" value="0"></div>
         <div class="mb-3"><label>Partidas:</label><input type="number" name="Partidas" class="form-control" value="0"></div>
         <div class="mb-3"><label>Vitórias:</label><input type="number" name="Vitorias" class="form-control" value="0"></div>
         <button type="submit" class="btn btn-success">Salvar</button>
