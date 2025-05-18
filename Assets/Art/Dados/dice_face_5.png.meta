@@ -148,7 +148,11 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
+<<<<<<< Updated upstream:Assets/Art/Dados/dice_face_5.png.meta
       dice_face_5_0: 6251480924199023105
+=======
+      red_0: 8166710274925509176
+>>>>>>> Stashed changes:Assets/Resources/Skins/HarryPotter/Pawn/red.png.meta
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
