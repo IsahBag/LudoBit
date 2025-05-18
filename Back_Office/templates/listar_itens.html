@@ -33,7 +33,7 @@
                 <td>{{ 'Sim' if item.EhGratis else 'Não' }}</td>
                 <td>{{ item.ValorMoedas }}</td>
                 <td>{{ item.Num_Vitorias }}</td>
-                <td>{{ item.DataCriacao }}</td>
+                <td>{{ item.DataCriacao | format_datetime }}</td>
                 <td>
                     <a href="/editar_item/{{ item.ID_Item }}" class="btn btn-sm btn-warning">Editar</a>
                     <a href="{{ url_for('confirmar_delete_item', id=item.ID_Item) }}" class="btn btn-sm btn-danger">Excluir</a>

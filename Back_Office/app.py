@@ -1,31 +1,36 @@
 from flask import Flask, request, jsonify, render_template, redirect
-import pyodbc
+from dotenv import load_dotenv
+from datetime import datetime
+import pymssql
 import os
 
 app = Flask(__name__)
 
-server = os.getenv("DB_SERVER")
-database = os.getenv("DB_NAME")
-username = os.getenv("DB_USERNAME")
-password = os.getenv("DB_PASSWORD")
-driver = os.getenv("DB_DRIVER")
+load_dotenv()
 
-# Configuração do SQL Server
-conn_string = (
-    f'DRIVER={driver};'
-    f'SERVER={server};'
-    f'DATABASE={database};'
-    f'UID={username};'
-    f'PWD={password};'
-    f'Encrypt=yes;'
-    f'TrustServerCertificate=no;'
-    f'Connection Timeout=30;'
-)
+# Filtro para formato de data
+@app.template_filter('format_datetime')
+def format_datetime(value):
+    if value is None:
+        return '--'
+    if isinstance(value, datetime):
+        return value.strftime('%d/%m/%y %H:%M')
+    return value
+
+# Conexão com SQL
+def get_connection():
+    return pymssql.connect(
+        server=os.getenv("DB_SERVER"),
+        user=os.getenv("DB_USERNAME"),
+        password=os.getenv("DB_PASSWORD"),
+        database=os.getenv("DB_NAME"),
+        port=1433
+    )
 
 # Rota para listar itens
 @app.route('/itens', methods=['GET'])
 def listar_itens():
-    conn = pyodbc.connect(conn_string)
+    conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM Itens")
     colunas = [column[0] for column in cursor.description]
@@ -37,11 +42,11 @@ def listar_itens():
 @app.route('/itens', methods=['POST'])
 def criar_item():
     dados = request.json
-    conn = pyodbc.connect(conn_string)
+    conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
         INSERT INTO Itens (Nome, Descricao, Imagem, EhGratis, ValorMoedas, Num_Vitorias)
-        VALUES (?, ?, ?, ?, ?, ?)
+        VALUES (%s, %s, %s, %s, %s, %s)
     """, (
         dados['Nome'],
         dados['Descricao'],
@@ -58,17 +63,17 @@ def criar_item():
 @app.route('/itens/<int:id>', methods=['PUT'])
 def atualizar_item(id):
     dados = request.json
-    conn = pyodbc.connect(conn_string)
+    conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("""
         UPDATE Itens SET 
-            Nome = ?, 
-            Descricao = ?, 
-            Imagem = ?, 
-            EhGratis = ?, 
-            ValorMoedas = ?, 
-            Num_Vitorias = ?
-        WHERE ID_Item = ?
+            Nome = %s, 
+            Descricao = %s, 
+            Imagem = %s, 
+            EhGratis = %s, 
+            ValorMoedas = %s, 
+            Num_Vitorias = %s
+        WHERE ID_Item = %s
     """, (
         dados['Nome'],
         dados['Descricao'],
@@ -85,9 +90,9 @@ def atualizar_item(id):
 # Rota para deletar item
 @app.route('/deletar_item/<int:id>', methods=['POST'])
 def deletar_item(id):
-    conn = pyodbc.connect(conn_string)
+    conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("DELETE FROM Itens WHERE ID_Item = ?", (id,))
+    cursor.execute("DELETE FROM Itens WHERE ID_Item = %s", (id,))
     conn.commit()
     conn.close()
     return redirect('/listar_itens')
@@ -96,10 +101,9 @@ def deletar_item(id):
 def home():
     return render_template('index.html')
 
-# Página de listagem de itens
 @app.route('/listar_itens')
 def listar_itens_html():
-    conn = pyodbc.connect(conn_string)
+    conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM Itens")
     colunas = [column[0] for column in cursor.description]
@@ -107,16 +111,15 @@ def listar_itens_html():
     conn.close()
     return render_template('listar_itens.html', itens=resultado)
 
-# Formulário para novo item
 @app.route('/novo_item', methods=['GET', 'POST'])
 def novo_item():
     if request.method == 'POST':
         dados = request.form
-        conn = pyodbc.connect(conn_string)
+        conn = get_connection()
         cursor = conn.cursor()
         cursor.execute("""
             INSERT INTO Itens (Nome, Descricao, Imagem, EhGratis, ValorMoedas, Num_Vitorias)
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s)
         """, (
             dados['Nome'],
             dados['Descricao'],
@@ -130,18 +133,17 @@ def novo_item():
         return redirect('/listar_itens')
     return render_template('novo_item.html')
 
-# Formulário para editar item
 @app.route('/editar_item/<int:id>', methods=['GET', 'POST'])
 def editar_item(id):
-    conn = pyodbc.connect(conn_string)
+    conn = get_connection()
     cursor = conn.cursor()
     if request.method == 'POST':
         dados = request.form
         cursor.execute("""
             UPDATE Itens SET 
-                Nome = ?, Descricao = ?, Imagem = ?, 
-                EhGratis = ?, ValorMoedas = ?, Num_Vitorias = ?
-            WHERE ID_Item = ?
+                Nome = %s, Descricao = %s, Imagem = %s, 
+                EhGratis = %s, ValorMoedas = %s, Num_Vitorias = %s
+            WHERE ID_Item = %s
         """, (
             dados['Nome'],
             dados['Descricao'],
@@ -155,35 +157,31 @@ def editar_item(id):
         conn.close()
         return redirect('/listar_itens')
     else:
-        cursor.execute("SELECT * FROM Itens WHERE ID_Item = ?", (id,))
+        cursor.execute("SELECT * FROM Itens WHERE ID_Item = %s", (id,))
         colunas = [column[0] for column in cursor.description]
         item = dict(zip(colunas, cursor.fetchone()))
         conn.close()
         return render_template('editar_item.html', item=item)
-    
-# Tela de confirmação para deletar item
+
 @app.route('/confirmar_delete_item/<int:id>')
 def confirmar_delete_item(id):
-    conn = pyodbc.connect(conn_string)
+    conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM Itens WHERE ID_Item = ?", (id,))
+    cursor.execute("SELECT * FROM Itens WHERE ID_Item = %s", (id,))
     row = cursor.fetchone()
-    
     if row is None:
         conn.close()
         return "Item não encontrado", 404
-
     colunas = [column[0] for column in cursor.description]
     item = dict(zip(colunas, row))
     conn.close()
-
     return render_template('confirmar_delete_item.html', item=item)
 
-# ---------------- ROTAS DE JOGADORES ---------------- #
+# ----------- ROTAS DE JOGADORES ----------- #
 
 @app.route('/listar_jogadores')
 def listar_jogadores():
-    conn = pyodbc.connect(conn_string)
+    conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM Jogadores")
     colunas = [column[0] for column in cursor.description]
@@ -195,11 +193,11 @@ def listar_jogadores():
 def novo_jogador():
     if request.method == 'POST':
         dados = request.form
-        conn = pyodbc.connect(conn_string)
+        conn = get_connection()
         cursor = conn.cursor()
         cursor.execute("""
             INSERT INTO Jogadores (NomeUsuario, Email, Senha, Id_Skin, Tipo_User, ImagemUsuario, Moedas, Gemas, Partidas, Vitorias)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """, (
             dados['NomeUsuario'],
             dados['Email'],
@@ -219,13 +217,13 @@ def novo_jogador():
 
 @app.route('/editar_jogador/<int:id>', methods=['GET', 'POST'])
 def editar_jogador(id):
-    conn = pyodbc.connect(conn_string)
+    conn = get_connection()
     cursor = conn.cursor()
     if request.method == 'POST':
         dados = request.form
         cursor.execute("""
-            UPDATE Jogadores SET NomeUsuario=?, Email=?, Senha=?, Id_Skin=?, Tipo_User=?, ImagemUsuario=?, Moedas=?, Gemas=?, Partidas=?, Vitorias=?
-            WHERE ID_Jogador=?
+            UPDATE Jogadores SET NomeUsuario=%s, Email=%s, Senha=%s, Id_Skin=%s, Tipo_User=%s, ImagemUsuario=%s, Moedas=%s, Gemas=%s, Partidas=%s, Vitorias=%s
+            WHERE ID_Jogador=%s
         """, (
             dados['NomeUsuario'],
             dados['Email'],
@@ -243,7 +241,7 @@ def editar_jogador(id):
         conn.close()
         return redirect('/listar_jogadores')
     else:
-        cursor.execute("SELECT * FROM Jogadores WHERE ID_Jogador = ?", (id,))
+        cursor.execute("SELECT * FROM Jogadores WHERE ID_Jogador = %s", (id,))
         colunas = [column[0] for column in cursor.description]
         jogador = dict(zip(colunas, cursor.fetchone()))
         conn.close()
@@ -251,9 +249,9 @@ def editar_jogador(id):
 
 @app.route('/confirmar_delete_jogador/<int:id>')
 def confirmar_delete_jogador(id):
-    conn = pyodbc.connect(conn_string)
+    conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM Jogadores WHERE ID_Jogador = ?", (id,))
+    cursor.execute("SELECT * FROM Jogadores WHERE ID_Jogador = %s", (id,))
     row = cursor.fetchone()
     if row is None:
         conn.close()
@@ -265,9 +263,9 @@ def confirmar_delete_jogador(id):
 
 @app.route('/deletar_jogador/<int:id>', methods=['POST'])
 def deletar_jogador(id):
-    conn = pyodbc.connect(conn_string)
+    conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("DELETE FROM Jogadores WHERE ID_Jogador = ?", (id,))
+    cursor.execute("DELETE FROM Jogadores WHERE ID_Jogador = %s", (id,))
     conn.commit()
     conn.close()
     return redirect('/listar_jogadores')

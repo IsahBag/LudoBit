@@ -34,12 +34,12 @@
                 <td>{{ jogador.Email }}</td>
                 <td>{{ jogador.Id_Skin }}</td>
                 <td>{{ jogador.Tipo_User }}</td>
-                <td>{{ jogador.DataCadastro }}</td>
+                <td>{{ jogador.DataCadastro | format_datetime }}</td>
                 <td>{{ jogador.Moedas }}</td>
                 <td>{{ jogador.Gemas }}</td>
                 <td>{{ jogador.Partidas }}</td>
                 <td>{{ jogador.Vitorias }}</td>
-                <td>{{ jogador.UltimoLogin }}</td>
+                <td>{{ jogador.UltimoLogin | format_datetime }}</td>
                 <td>
                     <a href="/editar_jogador/{{ jogador.ID_Jogador }}" class="btn btn-warning btn-sm">Editar</a>
                     <a href="/confirmar_delete_jogador/{{ jogador.ID_Jogador }}" class="btn btn-danger btn-sm">Excluir</a>
