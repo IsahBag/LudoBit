@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 6bbbcea45b681f04486d331e897eafbc
+guid: ac52fb2cc0639d848b04fbe5916492a5
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -2441733740146066129
-    second: dice_face_6_0
+      213: 8166710274925509176
+    second: red_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -113,13 +113,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: dice_face_6_0
+      name: red_0
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
-        width: 512
-        height: 512
+        x: 35
+        y: 15
+        width: 90
+        height: 130
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: f2df186a9183d1ed0800000000000000
-      internalID: -2441733740146066129
+      spriteID: 83ab778d9bbf55170800000000000000
+      internalID: 8166710274925509176
       vertices: []
       indices: 
       edges: []
@@ -147,8 +147,7 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable:
-      dice_face_6_0: -2441733740146066129
+    nameFileIdTable: {}
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
