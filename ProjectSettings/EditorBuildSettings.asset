@@ -32,6 +32,18 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/ComprarMoedas.unity
     guid: 9739e41fd53b5dc459ed0f29e7a058ac
+  - enabled: 1
+    path: Assets/Scenes/Loja.unity
+    guid: 37c334785cf2d5c4f85ae25a0842c41c
+  - enabled: 1
+    path: Assets/Scenes/Inventario.unity
+    guid: efda22d5571ffc144bb8698d8d76c7f7
+  - enabled: 1
+    path: Assets/Scenes/Derrota.unity
+    guid: e00422fea1ddb594ba6d16444fdd71f0
+  - enabled: 1
+    path: Assets/Scenes/Vitoria.unity
+    guid: 8feadca6844d5e4448bce5687ca0a341
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   m_UseUCBPForAssetBundles: 0
