@@ -130,7 +130,7 @@ GameObject:
   - component: {fileID: 10540141}
   - component: {fileID: 10540143}
   - component: {fileID: 10540142}
-  m_Layer: 5
+  m_Layer: 1
   m_Name: Placeholder
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -314,7 +314,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 487, y: 105}
+  m_AnchoredPosition: {x: 493, y: 90}
   m_SizeDelta: {x: 550, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &153287416
@@ -503,7 +503,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 487, y: -78}
+  m_AnchoredPosition: {x: 487, y: -69}
   m_SizeDelta: {x: 475, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &407659795
@@ -1007,7 +1007,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 487, y: -205}
+  m_AnchoredPosition: {x: 487, y: -180}
   m_SizeDelta: {x: 475, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1217933283
@@ -1383,7 +1383,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 487, y: 15}
+  m_AnchoredPosition: {x: 493, y: 15}
   m_SizeDelta: {x: 550, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2059450228
@@ -1503,7 +1503,7 @@ GameObject:
   - component: {fileID: 2116302603}
   - component: {fileID: 2116302605}
   - component: {fileID: 2116302604}
-  m_Layer: 5
+  m_Layer: 1
   m_Name: Placeholder
   m_TagString: Untagged
   m_Icon: {fileID: 0}
