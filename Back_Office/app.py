@@ -1,12 +1,9 @@
 from flask import Flask, request, jsonify, render_template, redirect
-from dotenv import load_dotenv
 from datetime import datetime
 import pymssql
 import os
 
 app = Flask(__name__)
-
-load_dotenv()
 
 # Filtro para formato de data
 @app.template_filter('format_datetime')
