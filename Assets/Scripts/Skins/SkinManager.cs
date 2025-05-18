@@ -1,4 +1,3 @@
-#if UNITY_EDITOR
 using UnityEngine;
 using UnityEditor;
 using System.Collections.Generic;
@@ -7,18 +6,22 @@ public class SkinManager
 {
     private const string basePath = "Assets/Art/Skins/";
 
-    //public static SkinManager Instance;
-
     public static Sprite LoadPawnSprite(string skinName, string color)
     {
-        string path = $"{basePath}{skinName}/Pawn/{color.ToLower()}.png";
-        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        string path = $"Skins/{skinName}/Pawn/{color}";
+        var sprite = Resources.Load<Sprite>(path);
+        if (sprite == null)
+            Debug.LogError($"Peão não encontrado em: Resources/{path}");
+        return sprite;
     }
 
     public static Sprite LoadBoardBackground(string skinName)
     {
-        string path = $"{basePath}{skinName}/Board/background.png"; // atualizado
-        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        string path = $"Skins/{skinName}/Board/background";
+        var sprite = Resources.Load<Sprite>(path);
+        if (sprite == null)
+            Debug.LogError($"Sprite não encontrado em: Resources/{path}");
+        return sprite;
     }
 
     public static List<Sprite> LoadDiceSprites(string skinName)
@@ -74,7 +77,7 @@ public class SkinManager
             if (i < diceSprites.Count && diceSprites[i] != null)
             {
                 sr.sprite = diceSprites[i];
-                Debug.Log($"Sprite aplicado em {faceName}");
+                // Removido Debug.Log de aplicação de sprite para evitar excesso de logs
             }
             else
             {
@@ -89,4 +92,3 @@ public class SkinManager
         return AssetDatabase.LoadAssetAtPath<Sprite>(path);
     }
 }
-#endif

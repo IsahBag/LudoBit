@@ -2,7 +2,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class PlayerPiece : MonoBehaviour
+public class PlayerPiece : MonoBehaviour, IPointerClickHandler
 {
     public string color;
     public int currentStep = -1;
@@ -23,7 +23,6 @@ public class PlayerPiece : MonoBehaviour
 
     public void SetSkin(string skinName = "Standard")
     {
-    #if UNITY_EDITOR
         var sprite = SkinManager.LoadPawnSprite(skinName, color);
         if (sprite != null)
         {
@@ -32,10 +31,14 @@ public class PlayerPiece : MonoBehaviour
 
             spriteRenderer.sprite = sprite;
         }
-    #endif
+        else
+        {
+            Debug.LogError($"Não foi possível carregar o sprite para skin '{skinName}' e cor '{color}'.");
+        }
     }
     public void OnPointerClick(PointerEventData eventData)
     {
+        Debug.Log("Clicou na peça");
         PlayerManager.Instance.SelectPiece(this);
     }
 

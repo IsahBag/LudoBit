@@ -10,7 +10,7 @@ public class BoardManager : MonoBehaviour
     public List<Transform> greenPath;
     public List<Transform> yellowPath;
 
-    public SpriteRenderer boardBackground;
+    public GameObject boardBackground;
     public Transform Dice;
 
     void Awake()
@@ -36,11 +36,10 @@ public class BoardManager : MonoBehaviour
     }
     public void ApplySkin(string skinName = "Standard")
     {
-#if UNITY_EDITOR
         // Trocar background
         var bg = SkinManager.LoadBoardBackground(skinName);
         if (bg != null && boardBackground != null)
-            boardBackground.sprite = bg;
+            boardBackground.GetComponent<SpriteRenderer>().sprite = bg;
 
         // Trocar dados
         if (Dice == null)
@@ -50,6 +49,5 @@ public class BoardManager : MonoBehaviour
         }
 
         SkinManager.ApplyDiceSkin(skinName, Dice);
-#endif
     }
 }

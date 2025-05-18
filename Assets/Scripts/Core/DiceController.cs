@@ -48,7 +48,6 @@ public class DiceController : MonoBehaviour
     {
       return;
     }
-
     if (movable.Count == 0)
     {
       Debug.Log("Nenhuma peça pode se mover. Passando o turno...");

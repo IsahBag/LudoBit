@@ -104,8 +104,10 @@ public class PlayerManager : MonoBehaviour
 
         foreach (var piece in GetCurrentPlayer().pieces)
         {
+            Debug.Log("Piece: " + piece +  "\nRoll: " + roll);
             if (IsPieceMovable(piece, roll))
             {
+                Debug.Log("Peça adicionada!");
                 movablePieces.Add(piece);
             }
         }
