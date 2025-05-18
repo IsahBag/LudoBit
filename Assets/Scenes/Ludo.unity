@@ -13404,7 +13404,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 523982464}
         m_TargetAssemblyTypeName: DiceController, Assembly-CSharp
-        m_MethodName: OnClickRoll
+        m_MethodName: OnRollButtonPressed
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -13481,10 +13481,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c463ea5862d40ee40b29ba0580af1125, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  numberOfPlayers:
-    m_InternalValue: 0
-  gameEnded:
-    m_InternalValue: 0
+  numberOfPlayers: 0
+  currentTurn: RED
+  gameEnded: 0
 --- !u!4 &2133470132
 Transform:
   m_ObjectHideFlags: 0
