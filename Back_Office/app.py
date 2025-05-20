@@ -2,8 +2,12 @@ from flask import Flask, request, jsonify, render_template, redirect
 from datetime import datetime
 import pymssql
 import os
+from dotenv import load_dotenv
+
 
 app = Flask(__name__)
+
+load_dotenv()
 
 # Filtro para formato de data
 @app.template_filter('format_datetime')
@@ -58,8 +62,11 @@ def novo_item():
             int(dados.get('Num_Vitorias', 0))
         ))
         conn.commit()
+        cursor.execute("SELECT * FROM Itens")
+        colunas = [column[0] for column in cursor.description]
+        itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
         conn.close()
-        return redirect('/listar_itens')
+        return render_template('listar_itens.html', itens=itens, mensagem="Item criado com sucesso!", tipo="success")
     return render_template('novo_item.html')
 
 # Rota para editar item
@@ -84,8 +91,11 @@ def editar_item(id):
             id
         ))
         conn.commit()
+        cursor.execute("SELECT * FROM Itens")
+        colunas = [column[0] for column in cursor.description]
+        itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
         conn.close()
-        return redirect('/listar_itens')
+        return render_template('listar_itens.html', itens=itens, mensagem="Item atualizado com sucesso!", tipo="success")
     else:
         cursor.execute("SELECT * FROM Itens WHERE ID_Item = %s", (id,))
         colunas = [column[0] for column in cursor.description]
@@ -100,8 +110,11 @@ def deletar_item(id):
     cursor = conn.cursor()
     cursor.execute("DELETE FROM Itens WHERE ID_Item = %s", (id,))
     conn.commit()
+    cursor.execute("SELECT * FROM Itens")
+    colunas = [column[0] for column in cursor.description]
+    itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
     conn.close()
-    return redirect('/listar_itens')
+    return render_template('listar_itens.html', itens=itens, mensagem="Item excluído com sucesso!", tipo="success")
 
 # Confirmar exclusão do item
 @app.route('/confirmar_delete_item/<int:id>')
@@ -120,16 +133,19 @@ def confirmar_delete_item(id):
 
 # ----------- ROTAS DE JOGADORES ----------- #
 
-# Rota para listar jogadores  
+# Rota para listar jogadores
 @app.route('/listar_jogadores')
 def listar_jogadores():
+    mensagem = request.args.get('mensagem')
+    tipo = request.args.get('tipo')
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM Jogadores")
     colunas = [column[0] for column in cursor.description]
     jogadores = [dict(zip(colunas, row)) for row in cursor.fetchall()]
     conn.close()
-    return render_template('listar_jogadores.html', jogadores=jogadores)
+    return render_template('listar_jogadores.html', jogadores=jogadores, mensagem=mensagem, tipo=tipo)
+
 
 # Rota para criar novo jogador
 @app.route('/novo_jogador', methods=['GET', 'POST'])
@@ -155,8 +171,9 @@ def novo_jogador():
         ))
         conn.commit()
         conn.close()
-        return redirect('/listar_jogadores')
+        return redirect('/listar_jogadores?mensagem=Jogador criado com sucesso!&tipo=success')
     return render_template('novo_jogador.html')
+
 
 # Rota para editar jogador
 @app.route('/editar_jogador/<int:id>', methods=['GET', 'POST'])
@@ -183,13 +200,14 @@ def editar_jogador(id):
         ))
         conn.commit()
         conn.close()
-        return redirect('/listar_jogadores')
+        return redirect('/listar_jogadores?mensagem=Jogador atualizado com sucesso!&tipo=success')
     else:
         cursor.execute("SELECT * FROM Jogadores WHERE ID_Jogador = %s", (id,))
         colunas = [column[0] for column in cursor.description]
         jogador = dict(zip(colunas, cursor.fetchone()))
         conn.close()
         return render_template('editar_jogador.html', jogador=jogador)
+
 
 # Rota para excluir jogador
 @app.route('/deletar_jogador/<int:id>', methods=['POST'])
@@ -199,7 +217,7 @@ def deletar_jogador(id):
     cursor.execute("DELETE FROM Jogadores WHERE ID_Jogador = %s", (id,))
     conn.commit()
     conn.close()
-    return redirect('/listar_jogadores')
+    return redirect('/listar_jogadores?mensagem=Jogador excluído com sucesso!&tipo=success')
 
 
 # Confirmação da exclusão do jogador
@@ -237,12 +255,19 @@ def nova_compra():
         dados = request.form
         conn = get_connection()
         cursor = conn.cursor()
-        cursor.execute("INSERT INTO Compra (ID_Item, ID_Jogador) VALUES (%s, %s)", (
-            dados['ID_Item'], 
-            dados['ID_Jogador']))
+        cursor.execute("""
+            INSERT INTO Compra (ID_Jogador, ID_Item)
+            VALUES (%s, %s)
+        """, (
+            dados['ID_Jogador'],
+            dados['ID_Item']
+        ))
         conn.commit()
+        cursor.execute("SELECT * FROM Compra")
+        colunas = [column[0] for column in cursor.description]
+        compras = [dict(zip(colunas, row)) for row in cursor.fetchall()]
         conn.close()
-        return redirect('/listar_compras')
+        return render_template('listar_compras.html', compras=compras, mensagem="Compra registrada com sucesso!", tipo="success")
     return render_template('nova_compra.html')
 
 # Rota para editar compra
@@ -252,30 +277,39 @@ def editar_compra(id):
     cursor = conn.cursor()
     if request.method == 'POST':
         dados = request.form
-        cursor.execute("UPDATE Compra SET ID_Item=%s, ID_Jogador=%s WHERE ID_Compra=%s", (
-            dados['ID_Item'],
+        cursor.execute("""
+            UPDATE Compra SET ID_Jogador = %s, ID_Item = %s
+            WHERE ID_Compra = %s
+        """, (
             dados['ID_Jogador'],
+            dados['ID_Item'],
             id
         ))
         conn.commit()
+        cursor.execute("SELECT * FROM Compra")
+        colunas = [column[0] for column in cursor.description]
+        compras = [dict(zip(colunas, row)) for row in cursor.fetchall()]
         conn.close()
-        return redirect('/listar_compras')
+        return render_template('listar_compras.html', compras=compras, mensagem="Compra atualizada com sucesso!", tipo="success")
     else:
-        cursor.execute("SELECT * FROM Compra WHERE ID_Compra=%s", (id,))
+        cursor.execute("SELECT * FROM Compra WHERE ID_Compra = %s", (id,))
         colunas = [column[0] for column in cursor.description]
         compra = dict(zip(colunas, cursor.fetchone()))
         conn.close()
         return render_template('editar_compra.html', compra=compra)
 
 # Rota para excluir compra
-@app.route('/deletar_compra/<int:id>')
+@app.route('/deletar_compra/<int:id>', methods=['POST'])
 def deletar_compra(id):
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("DELETE FROM Compra WHERE ID_Compra=%s", (id,))
+    cursor.execute("DELETE FROM Compra WHERE ID_Compra = %s", (id,))
     conn.commit()
+    cursor.execute("SELECT * FROM Compra")
+    colunas = [column[0] for column in cursor.description]
+    compras = [dict(zip(colunas, row)) for row in cursor.fetchall()]
     conn.close()
-    return redirect('/listar_compras')
+    return render_template('listar_compras.html', compras=compras, mensagem="Compra excluída com sucesso!", tipo="success")
 
 # Confirmação da exclusão da compra
 @app.route('/confirmar_delete_compra/<int:id>')
@@ -290,7 +324,7 @@ def confirmar_delete_compra(id):
     colunas = [column[0] for column in cursor.description]
     compra = dict(zip(colunas, row))
     conn.close()
-    return render_template('confirmar_delete_jogador.html', compra=compra)
+    return render_template('confirmar_delete_compra.html', compra=compra)
 
 
 # ----------- ROTAS PARA LISTAR PARTIDAS E HISTORICO ----------- #

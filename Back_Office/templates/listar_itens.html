@@ -6,6 +6,31 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="container py-5">
+
+    {% if mensagem %}
+    <div id="alerta" class="alert alert-{{ tipo }} alert-dismissible fade show fixed-top m-3" role="alert" style="z-index: 1050;">
+      {{ mensagem }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fechar"></button>
+    </div>
+    
+    <!-- Carrega o Bootstrap JS para permitir que o botão de fechar funcione -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+      // Espera a página carregar
+      document.addEventListener('DOMContentLoaded', function () {
+        // Espera 5 segundos e fecha o alerta automaticamente
+        setTimeout(() => {
+          const alertNode = document.getElementById('alerta');
+          if (alertNode) {
+            const alert = bootstrap.Alert.getOrCreateInstance(alertNode);
+            alert.close();
+          }
+        }, 5000);
+      });
+    </script>
+    {% endif %}
+
     <h1 class="mb-4">Lista de Itens</h1>
 
     <a href="/novo_item" class="btn btn-primary mb-3">Adicionar Novo Item</a>
