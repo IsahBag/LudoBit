@@ -9,6 +9,7 @@ public class PlayerManager : MonoBehaviour
     public BonusSystem bonusSystem;
 
     public List<PlayerController> players = new List<PlayerController>();
+    private readonly List<string> turnOrder = new() { "RED", "GREEN", "YELLOW", "BLUE" };
     private int currentPlayerIndex = 0;
     private int startPlayerSort;
     public PlayerPiece selectedPiece;
@@ -27,8 +28,14 @@ public class PlayerManager : MonoBehaviour
     {
         if (players.Count > 0)
         {
-            startPlayerSort = UnityEngine.Random.Range(1, 4);
-            players[startPlayerSort].EnableTurn();
+            players.Sort((a, b) =>
+            {
+                int indexA = turnOrder.IndexOf(a.pieces[0].color);
+                int indexB = turnOrder.IndexOf(b.pieces[0].color);
+                return indexA.CompareTo(indexB);
+            });
+            currentPlayerIndex = UnityEngine.Random.Range(0, players.Count);
+            players[currentPlayerIndex].EnableTurn();
         }
     }
 
@@ -58,25 +65,19 @@ public class PlayerManager : MonoBehaviour
 
         players[currentPlayerIndex].DisableTurn();
 
-        // Passa para o próximo jogador
-        currentPlayerIndex = (currentPlayerIndex + 1) % players.Count;
+
+        // Mantém turno se jogador tirou uma peça da base, caso contrário passa para o próximo jogador
+        if (string.IsNullOrEmpty(next) && next != "repeat")
+        {
+          Debug.Log("Trocando jogador");
+          currentPlayerIndex = (currentPlayerIndex + 1) % players.Count;
+        }
 
         // Inicia novo turno
         players[currentPlayerIndex].EnableTurn();
         TurnTimer.Instance.StartTimer(); // Reinicia o timer para o novo jogador
 
         DiceController.Instance.EnableRollButton();
-
-        if (!string.IsNullOrEmpty(next) && next == "repeat")
-        {
-            Debug.Log("Repetindo jogada: peça nova");
-            return;
-        }
-
-        players[currentPlayerIndex].DisableTurn();
-        currentPlayerIndex = (currentPlayerIndex + 1) % players.Count;
-        players[currentPlayerIndex].EnableTurn();
-
         bonusSystem.verifyMoveCount();
     }
 
@@ -94,13 +95,6 @@ public class PlayerManager : MonoBehaviour
         var currentPlayer = GetCurrentPlayer();
         var movablePieces = new List<PlayerPiece>();
 
-        var autoMove = GetCurrentPlayer().HasExactlyOneValidPiece();
-        if (autoMove != null && roll != 6)
-        {
-            Debug.Log("Movendo Jogador Automaticamente");
-            autoMove.Move(roll);
-            NextTurn();
-        }
         var autoMovablePiece = currentPlayer.HasExactlyOneValidPiece();
         if (autoMovablePiece != null && roll != 6)
         {
@@ -112,8 +106,10 @@ public class PlayerManager : MonoBehaviour
 
         foreach (var piece in GetCurrentPlayer().pieces)
         {
+            Debug.Log("Piece: " + piece +  "\nRoll: " + roll);
             if (IsPieceMovable(piece, roll))
             {
+                Debug.Log("Peça adicionada!");
                 movablePieces.Add(piece);
             }
         }
@@ -230,6 +226,7 @@ public class PlayerManager : MonoBehaviour
                 var toCapture = enemiesOnSameSpot[0];
 
                 Debug.Log($"Peça {toCapture.color} capturada!");
+                SoundManager.Instance.PlayCapture();
                 toCapture.currentStep = -1;
                 toCapture.transform.position = toCapture.startPosition;
             }
