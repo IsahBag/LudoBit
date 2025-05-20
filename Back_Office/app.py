@@ -24,80 +24,11 @@ def get_connection():
         port=1433
     )
 
-# Rota para listar itens
-@app.route('/itens', methods=['GET'])
-def listar_itens():
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM Itens")
-    colunas = [column[0] for column in cursor.description]
-    resultado = [dict(zip(colunas, row)) for row in cursor.fetchall()]
-    conn.close()
-    return jsonify(resultado)
-
-# Rota para criar item
-@app.route('/itens', methods=['POST'])
-def criar_item():
-    dados = request.json
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        INSERT INTO Itens (Nome, Descricao, Imagem, EhGratis, ValorMoedas, Num_Vitorias)
-        VALUES (%s, %s, %s, %s, %s, %s)
-    """, (
-        dados['Nome'],
-        dados['Descricao'],
-        dados.get('Imagem'),
-        dados.get('EhGratis', 0),
-        dados.get('ValorMoedas', 0),
-        dados.get('Num_Vitorias', 0)
-    ))
-    conn.commit()
-    conn.close()
-    return jsonify({'mensagem': 'Item criado com sucesso'}), 201
-
-# Rota para atualizar item
-@app.route('/itens/<int:id>', methods=['PUT'])
-def atualizar_item(id):
-    dados = request.json
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        UPDATE Itens SET 
-            Nome = %s, 
-            Descricao = %s, 
-            Imagem = %s, 
-            EhGratis = %s, 
-            ValorMoedas = %s, 
-            Num_Vitorias = %s
-        WHERE ID_Item = %s
-    """, (
-        dados['Nome'],
-        dados['Descricao'],
-        dados.get('Imagem'),
-        dados.get('EhGratis', 0),
-        dados.get('ValorMoedas', 0),
-        dados.get('Num_Vitorias', 0),
-        id
-    ))
-    conn.commit()
-    conn.close()
-    return jsonify({'mensagem': 'Item atualizado com sucesso'})
-
-# Rota para deletar item
-@app.route('/deletar_item/<int:id>', methods=['POST'])
-def deletar_item(id):
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("DELETE FROM Itens WHERE ID_Item = %s", (id,))
-    conn.commit()
-    conn.close()
-    return redirect('/listar_itens')
-
 @app.route('/')
 def home():
     return render_template('index.html')
 
+# Rota para listar itens
 @app.route('/listar_itens')
 def listar_itens_html():
     conn = get_connection()
@@ -108,6 +39,7 @@ def listar_itens_html():
     conn.close()
     return render_template('listar_itens.html', itens=resultado)
 
+# Rota para criar item
 @app.route('/novo_item', methods=['GET', 'POST'])
 def novo_item():
     if request.method == 'POST':
@@ -130,6 +62,7 @@ def novo_item():
         return redirect('/listar_itens')
     return render_template('novo_item.html')
 
+# Rota para editar item
 @app.route('/editar_item/<int:id>', methods=['GET', 'POST'])
 def editar_item(id):
     conn = get_connection()
@@ -159,7 +92,18 @@ def editar_item(id):
         item = dict(zip(colunas, cursor.fetchone()))
         conn.close()
         return render_template('editar_item.html', item=item)
+    
+# Rota para deletar item
+@app.route('/deletar_item/<int:id>', methods=['POST'])
+def deletar_item(id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM Itens WHERE ID_Item = %s", (id,))
+    conn.commit()
+    conn.close()
+    return redirect('/listar_itens')
 
+# Confirmar exclusão do item
 @app.route('/confirmar_delete_item/<int:id>')
 def confirmar_delete_item(id):
     conn = get_connection()
@@ -176,6 +120,7 @@ def confirmar_delete_item(id):
 
 # ----------- ROTAS DE JOGADORES ----------- #
 
+# Rota para listar jogadores  
 @app.route('/listar_jogadores')
 def listar_jogadores():
     conn = get_connection()
@@ -186,6 +131,7 @@ def listar_jogadores():
     conn.close()
     return render_template('listar_jogadores.html', jogadores=jogadores)
 
+# Rota para criar novo jogador
 @app.route('/novo_jogador', methods=['GET', 'POST'])
 def novo_jogador():
     if request.method == 'POST':
@@ -212,6 +158,7 @@ def novo_jogador():
         return redirect('/listar_jogadores')
     return render_template('novo_jogador.html')
 
+# Rota para editar jogador
 @app.route('/editar_jogador/<int:id>', methods=['GET', 'POST'])
 def editar_jogador(id):
     conn = get_connection()
@@ -244,6 +191,18 @@ def editar_jogador(id):
         conn.close()
         return render_template('editar_jogador.html', jogador=jogador)
 
+# Rota para excluir jogador
+@app.route('/deletar_jogador/<int:id>', methods=['POST'])
+def deletar_jogador(id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM Jogadores WHERE ID_Jogador = %s", (id,))
+    conn.commit()
+    conn.close()
+    return redirect('/listar_jogadores')
+
+
+# Confirmação da exclusão do jogador
 @app.route('/confirmar_delete_jogador/<int:id>')
 def confirmar_delete_jogador(id):
     conn = get_connection()
@@ -258,14 +217,105 @@ def confirmar_delete_jogador(id):
     conn.close()
     return render_template('confirmar_delete_jogador.html', jogador=jogador)
 
-@app.route('/deletar_jogador/<int:id>', methods=['POST'])
-def deletar_jogador(id):
+# ----------- ROTAS DE COMPRAS ----------- #
+
+# Rota para listar compras
+@app.route('/listar_compras')
+def listar_compras():
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("DELETE FROM Jogadores WHERE ID_Jogador = %s", (id,))
+    cursor.execute("SELECT * FROM Compra")
+    colunas = [column[0] for column in cursor.description]
+    compras = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+    conn.close()
+    return render_template('listar_compras.html', compras=compras)
+
+# Rota para criar nova compra
+@app.route('/nova_compra', methods=['GET', 'POST'])
+def nova_compra():
+    if request.method == 'POST':
+        dados = request.form
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO Compra (ID_Item, ID_Jogador) VALUES (%s, %s)", (
+            dados['ID_Item'], 
+            dados['ID_Jogador']))
+        conn.commit()
+        conn.close()
+        return redirect('/listar_compras')
+    return render_template('nova_compra.html')
+
+# Rota para editar compra
+@app.route('/editar_compra/<int:id>', methods=['GET', 'POST'])
+def editar_compra(id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    if request.method == 'POST':
+        dados = request.form
+        cursor.execute("UPDATE Compra SET ID_Item=%s, ID_Jogador=%s WHERE ID_Compra=%s", (
+            dados['ID_Item'],
+            dados['ID_Jogador'],
+            id
+        ))
+        conn.commit()
+        conn.close()
+        return redirect('/listar_compras')
+    else:
+        cursor.execute("SELECT * FROM Compra WHERE ID_Compra=%s", (id,))
+        colunas = [column[0] for column in cursor.description]
+        compra = dict(zip(colunas, cursor.fetchone()))
+        conn.close()
+        return render_template('editar_compra.html', compra=compra)
+
+# Rota para excluir compra
+@app.route('/deletar_compra/<int:id>')
+def deletar_compra(id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM Compra WHERE ID_Compra=%s", (id,))
     conn.commit()
     conn.close()
-    return redirect('/listar_jogadores')
+    return redirect('/listar_compras')
+
+# Confirmação da exclusão da compra
+@app.route('/confirmar_delete_compra/<int:id>')
+def confirmar_delete_compra(id):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM Compra WHERE ID_COmpra = %s", (id,))
+    row = cursor.fetchone()
+    if row is None:
+        conn.close()
+        return "Compra não encontrada", 404
+    colunas = [column[0] for column in cursor.description]
+    compra = dict(zip(colunas, row))
+    conn.close()
+    return render_template('confirmar_delete_jogador.html', compra=compra)
+
+
+# ----------- ROTAS PARA LISTAR PARTIDAS E HISTORICO ----------- #
+
+# Rota para listar partidas
+@app.route('/listar_partidas')
+def listar_partidas():
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM Partida")
+    colunas = [column[0] for column in cursor.description]
+    partidas = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+    conn.close()
+    return render_template('listar_partidas.html', partidas=partidas)
+
+# Rota para listar histórico
+@app.route('/listar_historico')
+def listar_historico():
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM Historico")
+    colunas = [column[0] for column in cursor.description]
+    historico = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+    conn.close()
+    return render_template('listar_historico.html', historico=historico)
 
 if __name__ == '__main__':
     app.run(debug=True)

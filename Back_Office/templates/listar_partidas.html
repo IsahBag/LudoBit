@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Lista de Partidas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="container py-5">
+    <h1 class="mb-4">Partidas</h1>
+    <a href="/" class="btn btn-secondary mb-3">Voltar para o Início</a>
+    <table class="table table-bordered table-striped">
+        <thead>
+            <tr>
+                <th>Partida (ID)</th>
+                <th>Players</th>
+                <th>Data da Partida</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for partida in partidas %}
+            <tr>
+                <td>{{ registro.ID_Partida }}</td>
+                <td>{{ registro.PlayersPartida }}</td>
+                <td>{{ registro.Data_Partida | format_datetime }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>
