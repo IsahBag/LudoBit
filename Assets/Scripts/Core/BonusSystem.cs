@@ -15,7 +15,6 @@ public class BonusSystem : MonoBehaviour
         BonusDiceNumber,
         BonusDiceRoll,
         BonusPawnStep
-
     }
 
     public BonusBackground bonusBackground;
@@ -60,9 +59,7 @@ public class BonusSystem : MonoBehaviour
     public void changeBonus()
     {
         resetAllBonus();
-        //bonus = (BonusType)UnityEngine.Random.Range(1, 3);
-
-        bonus = BonusType.BonusDiceRoll;
+        bonus = (BonusType)UnityEngine.Random.Range(1, 4);
 
         switch (bonus)
         {
@@ -85,7 +82,7 @@ public class BonusSystem : MonoBehaviour
     private void bonusDiceNumber()
     {
         bonusNameTxt.text = "Jogada Bonus";
-        bonusDescription.text = "Adiciona +2 Ao Dado";
+        bonusDescription.text = "Adiciona +2 Ao Dado, sendo o\nmáximo de 6";
 
         diceNumber = 2;
     }
@@ -111,7 +108,7 @@ public class BonusSystem : MonoBehaviour
     private void bonusDiceRoll()
     {
         bonusNameTxt.text = "Jogada Adicional";
-        bonusDescription.text = "Pode jogar o dado novamente";
+        bonusDescription.text = "Pode jogar o dado novamente\ncaso não consiga mover nenhum \npeão";
 
         extraDiceRoll = true;
     }
@@ -142,7 +139,7 @@ public class BonusSystem : MonoBehaviour
     private void bonusPawnStep()
     {
         bonusNameTxt.text = "Movimento Adicional";
-        bonusDescription.text = "Se movimenta +4 casas";
+        bonusDescription.text = "Se movimenta +4 casas, não conta\ncomo bônus ao dado";
     }
 
     public int applyExtraStepForPawn(int steps)
