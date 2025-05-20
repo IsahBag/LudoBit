@@ -7,6 +7,8 @@ public class DiceController : MonoBehaviour
   public static DiceController Instance;
   [SerializeField] private Button rollButton;
   public GameObject[] diceFaces;
+  [SerializeField] private BonusSystem bonusSystem;
+
 
   private void Awake()
   {
@@ -25,9 +27,12 @@ public class DiceController : MonoBehaviour
     Debug.Log(rollButton.enabled);
     DisableRollButon();
     int roll = Random.Range(1, 7);
-    Debug.Log("Rolou: " + roll);
-    UpdateDiceFace(roll);
 
+    Debug.Log("Rolou: " + roll + (bonusSystem.getBonusDiceNumber() > 0 ? "/Bonus: " + bonusSystem.getBonusDiceNumber().ToString(): ""));
+
+    roll = bonusSystem.applyBonusDiceNumberToRoll(roll);
+
+    UpdateDiceFace(roll);
     PlayerAction(roll);
   }
 
@@ -40,12 +45,19 @@ public class DiceController : MonoBehaviour
     {
       return;
     }
-
     if (movable.Count == 0)
     {
-      Debug.Log("Nenhuma peça pode se mover. Passando o turno...");
-      PlayerManager.Instance.NextTurn();
-      return;
+      if (bonusSystem.isExtraDiceRoll())
+      {
+        EnableRollButton();
+        Debug.Log("Turno extra");
+      }
+      else
+      {
+        Debug.Log("Nenhuma peça pode se mover. Passando o turno...");
+        PlayerManager.Instance.NextTurn();
+        return; 
+      }
     }
 
     PlayerManager.Instance.AllowSelection(true);

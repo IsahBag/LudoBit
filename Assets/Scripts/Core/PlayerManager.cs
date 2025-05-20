@@ -6,6 +6,7 @@ using UnityEngine;
 public class PlayerManager : MonoBehaviour
 {
     public static PlayerManager Instance;
+    public BonusSystem bonusSystem;
 
     public List<PlayerController> players = new List<PlayerController>();
     private int currentPlayerIndex = 0;
@@ -76,6 +77,7 @@ public class PlayerManager : MonoBehaviour
         currentPlayerIndex = (currentPlayerIndex + 1) % players.Count;
         players[currentPlayerIndex].EnableTurn();
 
+        bonusSystem.verifyMoveCount();
     }
 
     public PlayerController GetCurrentPlayer()
@@ -120,7 +122,7 @@ public class PlayerManager : MonoBehaviour
 
     private bool IsPieceMovable(PlayerPiece piece, int roll)
     {
-        return (piece.currentStep == -1 && roll == 6) || (piece.currentStep >= 0);
+        return (piece.currentStep == -1 && roll == 6 ) || (piece.currentStep >= 0);
     }
 
     public void SelectPiece(PlayerPiece piece)

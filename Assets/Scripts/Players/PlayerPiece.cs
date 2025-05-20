@@ -11,10 +11,8 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
     public string color;
     public int currentStep = -1;
     public bool isSelected = false;
-
     public Vector3 startPosition;
-
-
+    public BonusSystem bonusSystem;
     private SpriteRenderer spriteRenderer;
     private Color originalColor;
 
@@ -45,7 +43,7 @@ public class PlayerPiece : MonoBehaviour, IPointerClickHandler
 
     public void Move(int steps, string next = null)
     {
-        StartCoroutine(MoveSteps(steps, next));
+        StartCoroutine(MoveSteps(bonusSystem.applyExtraStepForPawn(steps), next));
     }
 
     public Vector3 GetStartPosition()
