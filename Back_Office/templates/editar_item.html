@@ -4,10 +4,13 @@
     <meta charset="UTF-8">
     <title>Editar Item</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>.thumb{max-width:80px; max-height:80px;}</style>
 </head>
 <body class="container py-5">
-    <h2>Editar Item</h2>
-    <form method="post" action="/editar_item/{{ item.ID_Item }}">
+    <h2 class="mb-4">Editar Item</h2>
+    <form method="post" action="{{ url_for('editar_item', id=item.ID_Item) }}" enctype="multipart/form-data">
+        <input type="hidden" name="imagens_existentes" value='{{ item.Imagem|e }}'>
+        <!-- Campos de texto --------------------------------------------------->
         <div class="mb-3">
             <label class="form-label">Nome</label>
             <input type="text" name="Nome" class="form-control" value="{{ item.Nome }}" required>
@@ -16,10 +19,39 @@
             <label class="form-label">Descrição</label>
             <textarea name="Descricao" class="form-control" required>{{ item.Descricao }}</textarea>
         </div>
-        <div class="mb-3">
-            <label class="form-label">URL da Imagem</label>
-            <input type="text" name="Imagem" class="form-control" value="{{ item.Imagem }}">
-        </div>
+        <!-- TABELA DE UPLOADS ------------------------------------------------->
+        <h5 class="mt-4">Imagens do Jogo</h5>
+        <table class="table table-bordered align-middle">
+            <thead class="table-light">
+                <tr><th>Tipo</th><th>Atual</th><th>Novo arquivo</th></tr>
+            </thead>
+            <tbody>
+                {% macro linha(tipo, campo, url) %}
+                <tr>
+                    <td>{{ tipo }}</td>
+                    <td>
+                        {% if url %}
+                            {{ url.split('/')[-1] }}
+                        {% else %}
+                            <span class="text-muted">–</span>
+                        {% endif %}
+                    </td>
+                    <td><input type="file" name="{{ campo }}" class="form-control"></td>
+                </tr>
+                {% endmacro %}
+
+                {{ linha('Tabuleiro',       'tabuleiro',      imagens.get('tabuleiro')) }}
+                {{ linha('Peça Vermelha',  'peca_vermelha',  imagens.get('pecas', {}).get('vermelha')) }}
+                {{ linha('Peça Azul',      'peca_azul',      imagens.get('pecas', {}).get('azul')) }}
+                {{ linha('Peça Verde',     'peca_verde',     imagens.get('pecas', {}).get('verde')) }}
+                {{ linha('Peça Amarela',   'peca_amarela',   imagens.get('pecas', {}).get('amarela')) }}
+
+                {% for i in range(1,7) %}
+                    {{ linha('Dado – Lado ' ~ i, 'dado_' ~ i, imagens.get('dados', {}).get(i|string)) }}
+                {% endfor %}
+            </tbody>
+        </table>
+        <!-- Outros campos ----------------------------------------------------->
         <div class="mb-3">
             <label class="form-label">É Grátis?</label>
             <select name="EhGratis" class="form-select">
@@ -35,8 +67,9 @@
             <label class="form-label">Número de Vitórias</label>
             <input type="number" name="Num_Vitorias" class="form-control" value="{{ item.Num_Vitorias }}">
         </div>
-        <button type="submit" class="btn btn-primary">Atualizar</button>
-        <a href="/listar_itens" class="btn btn-secondary">Cancelar</a>
+        <!-- Botões ------------------------------------------------------------>
+        <button type="submit" class="btn btn-success">Salvar Alterações</button>
+        <a href="{{ url_for('listar_itens_html') }}" class="btn btn-secondary">Cancelar</a>
     </form>
 </body>
 </html>

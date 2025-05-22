@@ -1,9 +1,29 @@
 from flask import Flask, request, jsonify, render_template, redirect
 from datetime import datetime
 import pymssql
+import json
 import os
+import requests
+import base64
+from dotenv import load_dotenv
 
 app = Flask(__name__)
+
+load_dotenv()
+
+IMGUR_CLIENT_ID = 'ffdc344e88aae44'
+
+# Upload das imagens
+def upload_para_imgur(imagem):
+    if imagem:
+        conteudo = imagem.read()
+        imagem_base64 = base64.b64encode(conteudo).decode('utf-8')
+        headers = {"Authorization": f"Client-ID {IMGUR_CLIENT_ID}"}
+        data = {'image': imagem_base64}
+        response = requests.post("https://api.imgur.com/3/image", headers=headers, data=data)
+        if response.status_code == 200:
+            return response.json()['data']['link']
+    return None
 
 # Filtro para formato de data
 @app.template_filter('format_datetime')
@@ -44,6 +64,43 @@ def listar_itens_html():
 def novo_item():
     if request.method == 'POST':
         dados = request.form
+        arquivos = request.files
+        # Upload de cada imagem
+        url_tabuleiro = upload_para_imgur(arquivos.get('tabuleiro'))
+        url_peca_vermelha = upload_para_imgur(arquivos.get('peca_vermelha'))
+        url_peca_azul = upload_para_imgur(arquivos.get('peca_azul'))
+        url_peca_verde = upload_para_imgur(arquivos.get('peca_verde'))
+        url_peca_amarela = upload_para_imgur(arquivos.get('peca_amarela'))
+        url_dado_1 = upload_para_imgur(arquivos.get('dado_1'))
+        url_dado_2 = upload_para_imgur(arquivos.get('dado_2'))
+        url_dado_3 = upload_para_imgur(arquivos.get('dado_3'))
+        url_dado_4 = upload_para_imgur(arquivos.get('dado_4'))
+        url_dado_5 = upload_para_imgur(arquivos.get('dado_5'))
+        url_dado_6 = upload_para_imgur(arquivos.get('dado_6'))
+        # Aqui você pode:
+        # 1. Guardar todos os links num dicionário ou JSON
+        # 2. Inserir no banco como um campo 'Imagem' (coluna atual) ou criar novas colunas
+        imagens_json = {
+            "tabuleiro": url_tabuleiro,
+            "pecas": {
+                "vermelha": url_peca_vermelha,
+                "azul": url_peca_azul,
+                "verde": url_peca_verde,
+                "amarela": url_peca_amarela
+            },
+            "dados": {
+                "1": url_dado_1,
+                "2": url_dado_2,
+                "3": url_dado_3,
+                "4": url_dado_4,
+                "5": url_dado_5,
+                "6": url_dado_6
+            }
+        }
+
+        import json
+        imagens_serializadas = json.dumps(imagens_json)  # armazenar como string no campo 'Imagem'
+
         conn = get_connection()
         cursor = conn.cursor()
         cursor.execute("""
@@ -52,7 +109,7 @@ def novo_item():
         """, (
             dados['Nome'],
             dados['Descricao'],
-            dados.get('Imagem'),
+            imagens_serializadas,
             int(dados.get('EhGratis', 0)),
             int(dados.get('ValorMoedas', 0)),
             int(dados.get('Num_Vitorias', 0))
@@ -65,47 +122,95 @@ def novo_item():
         return render_template('listar_itens.html', itens=itens, mensagem="Item criado com sucesso!", tipo="success")
     return render_template('novo_item.html')
 
-# Rota para editar item
 @app.route('/editar_item/<int:id>', methods=['GET', 'POST'])
 def editar_item(id):
-    conn = get_connection()
+    conn   = get_connection()
     cursor = conn.cursor()
     if request.method == 'POST':
-        dados = request.form
+        dados    = request.form
+        arquivos = request.files
+        # --- 1. Carrega o JSON com as URLs já existentes (vem num campo hidden) ---
+        imagens_json = json.loads(dados.get('imagens_existentes', '{}'))
+        # --- 2. Atualiza o JSON somente se o usuário escolher um novo arquivo ---
+        campos = [
+            'tabuleiro', 'peca_vermelha', 'peca_azul', 'peca_verde', 'peca_amarela',
+            'dado_1', 'dado_2', 'dado_3', 'dado_4', 'dado_5', 'dado_6'
+        ]
+        for campo in campos:
+            arquivo = arquivos.get(campo)
+            if arquivo and arquivo.filename:                 # usuário enviou novo arquivo
+                url = upload_para_imgur(arquivo)
+                if url:                                      # só atualiza se o upload deu certo
+                    if campo.startswith('peca_'):
+                        cor = campo.split('_')[1]            # vermelho/azul/…
+                        imagens_json.setdefault('pecas', {})[cor] = url
+                    elif campo.startswith('dado_'):
+                        face = campo.split('_')[1]           # 1…6
+                        imagens_json.setdefault('dados', {})[face] = url
+                    else:                                    # tabuleiro
+                        imagens_json['tabuleiro'] = url
+
+        imagens_serializadas = json.dumps(imagens_json)
+        # --- 3. Atualiza o restante dos campos ---
         cursor.execute("""
-            UPDATE Itens SET 
-                Nome = %s, Descricao = %s, Imagem = %s, 
-                EhGratis = %s, ValorMoedas = %s, Num_Vitorias = %s
+            UPDATE Itens SET
+                Nome         = %s,
+                Descricao    = %s,
+                Imagem       = %s,
+                EhGratis     = %s,
+                ValorMoedas  = %s,
+                Num_Vitorias = %s
             WHERE ID_Item = %s
         """, (
             dados['Nome'],
             dados['Descricao'],
-            dados.get('Imagem'),
+            imagens_serializadas,
             int(dados.get('EhGratis', 0)),
             int(dados.get('ValorMoedas', 0)),
             int(dados.get('Num_Vitorias', 0)),
             id
         ))
         conn.commit()
+        # Lista atualizada
         cursor.execute("SELECT * FROM Itens")
-        colunas = [column[0] for column in cursor.description]
-        itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+        colunas = [c[0] for c in cursor.description]
+        itens   = [dict(zip(colunas, r)) for r in cursor.fetchall()]
         conn.close()
-        return render_template('listar_itens.html', itens=itens, mensagem="Item atualizado com sucesso!", tipo="success")
-    else:
-        cursor.execute("SELECT * FROM Itens WHERE ID_Item = %s", (id,))
-        colunas = [column[0] for column in cursor.description]
-        item = dict(zip(colunas, cursor.fetchone()))
-        conn.close()
-        return render_template('editar_item.html', item=item)
+        return render_template(
+            'listar_itens.html',
+            itens=itens,
+            mensagem="Item atualizado com sucesso!",
+            tipo="success"
+        )
+    # ----- GET: carrega dados para o formulário -----
+    cursor.execute("SELECT * FROM Itens WHERE ID_Item = %s", (id,))
+    colunas = [c[0] for c in cursor.description]
+    item    = dict(zip(colunas, cursor.fetchone()))
+    conn.close()
+    # Converte o JSON de imagens para dicionário (ou {} se vazio)
+    imagens = json.loads(item.get('Imagem') or '{}')
+    return render_template('editar_item.html', item=item, imagens=imagens)
     
-# Rota para deletar item
+
 @app.route('/deletar_item/<int:id>', methods=['POST'])
 def deletar_item(id):
     conn = get_connection()
     cursor = conn.cursor()
+    # Buscar as imagens antes de deletar
+    cursor.execute("SELECT Imagem FROM Itens WHERE ID_Item = %s", (id,))
+    row = cursor.fetchone()
+    if row:
+        try:
+            imagens = json.loads(row[0]) if row[0] else {}
+            print("Imagens a serem removidas:", imagens)  # apenas log
+            # Aqui você pode adicionar lógica para excluir os arquivos, se forem locais
+            # por exemplo: os.path.remove(path) se você salvar arquivos no servidor
+        except json.JSONDecodeError:
+            print("O campo 'Imagem' não está no formato JSON.")
+    # Deletar o item do banco
     cursor.execute("DELETE FROM Itens WHERE ID_Item = %s", (id,))
     conn.commit()
+    # Atualizar a lista de itens
     cursor.execute("SELECT * FROM Itens")
     colunas = [column[0] for column in cursor.description]
     itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
@@ -346,6 +451,35 @@ def listar_historico():
     historico = [dict(zip(colunas, row)) for row in cursor.fetchall()]
     conn.close()
     return render_template('listar_historico.html', historico=historico)
+
+# ----------- ROTAS DE LOGIN NO UNITY ----------- #
+@app.route('/login', methods=['POST'])
+def login():
+    data = request.get_json()
+    email = data.get('email')
+    senha = data.get('senha')
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM Jogadores WHERE Email = %s AND Senha = %s", (email, senha))
+    jogador = cursor.fetchone()
+
+    if jogador:
+        colunas = [column[0] for column in cursor.description]
+        jogador_dict = dict(zip(colunas, jogador))
+        conn.close()
+        return jsonify({
+            'status': 'success',
+            'mensagem': 'Login realizado com sucesso',
+            'tipo_usuario': jogador_dict['Tipo_User'],
+            'dados': jogador_dict
+        })
+    else:
+        conn.close()
+        return jsonify({
+            'status': 'error',
+            'mensagem': 'Email ou senha inválidos'
+        }), 401
 
 if __name__ == '__main__':
     app.run(debug=True)

@@ -7,7 +7,7 @@
 </head>
 <body class="container py-5">
     <h2>Adicionar Novo Item</h2>
-    <form method="post" action="/novo_item">
+    <form method="post" action="/novo_item" enctype="multipart/form-data">
         <div class="mb-3">
             <label class="form-label">Nome</label>
             <input type="text" name="Nome" class="form-control" required>
@@ -16,10 +16,61 @@
             <label class="form-label">Descrição</label>
             <textarea name="Descricao" class="form-control" required></textarea>
         </div>
-        <div class="mb-3">
-            <label class="form-label">URL da Imagem (opcional)</label>
-            <input type="text" name="Imagem" class="form-control">
-        </div>
+        <h4>Upload de Imagens</h4>
+        <table class="table table-bordered">
+            <thead class="table-light">
+                <tr>
+                    <th>Tipo</th>
+                    <th>Imagem</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Tabuleiro</td>
+                    <td><input type="file" name="tabuleiro" class="form-control"></td>
+                </tr>
+                <tr>
+                    <td>Peça Vermelha</td>
+                    <td><input type="file" name="peca_vermelha" class="form-control"></td>
+                </tr>
+                <tr>
+                    <td>Peça Azul</td>
+                    <td><input type="file" name="peca_azul" class="form-control"></td>
+                </tr>
+                <tr>
+                    <td>Peça Verde</td>
+                    <td><input type="file" name="peca_verde" class="form-control"></td>
+                </tr>
+                <tr>
+                    <td>Peça Amarela</td>
+                    <td><input type="file" name="peca_amarela" class="form-control"></td>
+                </tr>
+                <tr>
+                    <td>Dado - Lado 1</td>
+                    <td><input type="file" name="dado_1" class="form-control"></td>
+                </tr>
+                <tr>
+                    <td>Dado - Lado 2</td>
+                    <td><input type="file" name="dado_2" class="form-control"></td>
+                </tr>
+                <tr>
+                    <td>Dado - Lado 3</td>
+                    <td><input type="file" name="dado_3" class="form-control"></td>
+                </tr>
+                <tr>
+                    <td>Dado - Lado 4</td>
+                    <td><input type="file" name="dado_4" class="form-control"></td>
+                </tr>
+                <tr>
+                    <td>Dado - Lado 5</td>
+                    <td><input type="file" name="dado_5" class="form-control"></td>
+                </tr>
+                <tr>
+                    <td>Dado - Lado 6</td>
+                    <td><input type="file" name="dado_6" class="form-control"></td>
+                </tr>
+            </tbody>
+        </table>
         <div class="mb-3">
             <label class="form-label">É Grátis?</label>
             <select name="EhGratis" class="form-select">
