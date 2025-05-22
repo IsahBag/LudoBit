@@ -1765,6 +1765,7 @@ GameObject:
   m_Component:
   - component: {fileID: 849353988}
   - component: {fileID: 849353987}
+  - component: {fileID: 849353989}
   m_Layer: 0
   m_Name: TestController
   m_TagString: Untagged
@@ -1801,6 +1802,89 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+<<<<<<< Updated upstream
+=======
+--- !u!114 &849353989
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 849353986}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c55a10513b9d9d4ca742d1693a1693b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  skinName: Standard
+  boardBackground: {fileID: 0}
+  redPlayer: {fileID: 0}
+  bluePlayer: {fileID: 0}
+  yellowPlayer: {fileID: 0}
+  greenPlayer: {fileID: 0}
+--- !u!1 &849366549
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 849366550}
+  m_Layer: 5
+  m_Name: BlueBlock_00 (30)
+  m_TagString: Untagged
+  m_Icon: {fileID: 4422084297763085224, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &849366550
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 849366549}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -190.57852, y: 96.90372, z: -4.1896048}
+  m_LocalScale: {x: 42.579357, y: 42.579357, z: 42.579357}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2031411643}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &876301531
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 876301532}
+  m_Layer: 5
+  m_Name: GreenBlock_00 (51)
+  m_TagString: Untagged
+  m_Icon: {fileID: 3306451490063965843, guid: 0000000000000000d000000000000000, type: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &876301532
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 876301531}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -244.22372, y: 70.50421, z: -4.1896048}
+  m_LocalScale: {x: 42.579357, y: 42.579357, z: 42.579357}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1668610592}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+>>>>>>> Stashed changes
 --- !u!1 &879608344
 GameObject:
   m_ObjectHideFlags: 0
@@ -5434,7 +5518,11 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 523982464}
         m_TargetAssemblyTypeName: DiceController, Assembly-CSharp
+<<<<<<< Updated upstream
         m_MethodName: RollDice
+=======
+        m_MethodName: OnRollButtonPressed
+>>>>>>> Stashed changes
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
