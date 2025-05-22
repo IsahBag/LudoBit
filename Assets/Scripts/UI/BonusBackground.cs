@@ -1,5 +1,5 @@
-using UnityEditor;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class BonusBackground : MonoBehaviour
 {
@@ -7,15 +7,15 @@ public class BonusBackground : MonoBehaviour
 
     public Sprite[] spriteArray;
 
-    private SpriteRenderer spriteRenderer;
+    private Image imageBase;
 
     void Start()
     {
-        spriteRenderer = gameObject.GetComponent<SpriteRenderer>();
+        imageBase = gameObject.GetComponent<Image>();
     }
 
-    public void changeSprite(int sprite)
+    public void changeSprite(int imageIndex)
     {
-        spriteRenderer.sprite = spriteArray[sprite];
+        imageBase.sprite = spriteArray[imageIndex];
     }
 }

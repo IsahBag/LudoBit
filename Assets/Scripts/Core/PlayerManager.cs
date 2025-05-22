@@ -78,7 +78,7 @@ public class PlayerManager : MonoBehaviour
         TurnTimer.Instance.StartTimer(); // Reinicia o timer para o novo jogador
 
         DiceController.Instance.EnableRollButton();
-        bonusSystem.verifyMoveCount();
+        bonusSystem.verifyMoveCount(next);
     }
 
     public PlayerController GetCurrentPlayer()

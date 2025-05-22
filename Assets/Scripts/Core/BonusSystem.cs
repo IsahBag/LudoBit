@@ -40,20 +40,22 @@ public class BonusSystem : MonoBehaviour
         moveCount = 1;
     }
 
-    public void verifyMoveCount()
+    public void verifyMoveCount(String next)
     {
-        if (moveCount < 4)
+        if (next == null)
         {
-            moveCount++;
-        }
-        else
-        {
-            resetMoveCount();
-            changeBonus();
+            if (moveCount < 4)
+            {
+                moveCount++;
+            }
+            else
+            {
+                resetMoveCount();
+                changeBonus();
+            }
 
+            bonusBackground.changeSprite(moveCount - 1);
         }
-
-        bonusBackground.changeSprite(moveCount - 1);
     }
 
     public void changeBonus()
@@ -108,7 +110,7 @@ public class BonusSystem : MonoBehaviour
     private void bonusDiceRoll()
     {
         bonusNameTxt.text = "Jogada Adicional";
-        bonusDescription.text = "Pode jogar o dado novamente\ncaso não consiga mover nenhum \npeão";
+        bonusDescription.text = "Pode jogar o dado novamente\ncaso não consiga mover \nnenhum peão";
 
         extraDiceRoll = true;
     }
