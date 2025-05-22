@@ -5,11 +5,11 @@ import json
 import os
 import requests
 import base64
-from dotenv import load_dotenv
+#from dotenv import load_dotenv
 
 app = Flask(__name__)
 
-load_dotenv()
+# load_dotenv()
 
 IMGUR_CLIENT_ID = 'ffdc344e88aae44'
 
