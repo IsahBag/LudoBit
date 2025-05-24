@@ -11,7 +11,15 @@
         <div class="mb-3"><label>Nome de Usuário:</label><input type="text" name="NomeUsuario" class="form-control" required></div>
         <div class="mb-3"><label>Email:</label><input type="email" name="Email" class="form-control" required></div>
         <div class="mb-3"><label>Senha:</label><input type="password" name="Senha" class="form-control" required></div>
-        <div class="mb-3"><label>ID da Skin:</label><input type="number" name="Id_Skin" class="form-control"></div>
+        <div class="mb-3">
+            <label for="Id_Skin" class="form-label">Skin (ID):</label>
+            <select class="form-select" id="Id_Skin" name="Id_Skin">
+                <option value="">-- Selecione uma skin --</option>
+                {% for skin in skins %}
+                    <option value="{{ skin[0] }}">{{ skin[0] }} - {{ skin[1] }}</option>
+                {% endfor %}
+            </select>
+        </div>
         <div class="mb-3">
             <label>Tipo de Usuário:</label>
             <select name="Tipo_User" class="form-select">
@@ -19,6 +27,7 @@
                 <option value="admin">admin</option>
             </select>
         </div>
+        <div class="mb-3"><label>Imagem do Usuário (ID):</label><input type="text" name="ImagemUsuario" class="form-control"></div>
         <div class="mb-3"><label>Moedas:</label><input type="number" name="Moedas" class="form-control" value="0"></div>
         <div class="mb-3"><label>Gemas:</label><input type="number" name="Gemas" class="form-control" value="0"></div>
         <div class="mb-3"><label>Partidas:</label><input type="number" name="Partidas" class="form-control" value="0"></div>

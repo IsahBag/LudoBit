@@ -11,7 +11,14 @@
         <div class="mb-3"><label>Nome de Usuário:</label><input type="text" name="NomeUsuario" class="form-control" value="{{ jogador.NomeUsuario }}" required></div>
         <div class="mb-3"><label>Email:</label><input type="email" name="Email" class="form-control" value="{{ jogador.Email }}" required></div>
         <div class="mb-3"><label>Senha:</label><input type="password" name="Senha" class="form-control" value="{{ jogador.Senha }}" required></div>
-        <div class="mb-3"><label>ID da Skin:</label><input type="number" name="Id_Skin" class="form-control" value="{{ jogador.Id_Skin }}"></div>
+        <div class="mb-3">
+            <label for="Id_Skin" class="form-label">Skin</label>
+            <select class="form-select" name="Id_Skin" id="Id_Skin">
+                {% for id_skin, nome_skin in skins %}
+                    <option value="{{ id_skin }}" {% if loop.first %}selected{% endif %}>{{ nome_skin }} (ID {{ id_skin }})</option>
+                {% endfor %}
+            </select>
+        </div>
         <div class="mb-3">
             <label>Tipo de Usuário:</label>
             <select name="Tipo_User" class="form-select">
@@ -19,6 +26,7 @@
                 <option value="admin" {% if jogador.Tipo_User == 'admin' %}selected{% endif %}>admin</option>
             </select>
         </div>
+        <div class="mb-3"><label>Imagem do Usuário (ID):</label><input type="text" name="ImagemUsuario" class="form-control"></div>
         <div class="mb-3"><label>Moedas:</label><input type="number" name="Moedas" class="form-control" value="{{ jogador.Moedas }}"></div>
         <div class="mb-3"><label>Gemas:</label><input type="number" name="Gemas" class="form-control" value="{{ jogador.Gemas }}"></div>
         <div class="mb-3"><label>Partidas:</label><input type="number" name="Partidas" class="form-control" value="{{ jogador.Partidas }}"></div>

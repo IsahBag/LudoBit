@@ -44,7 +44,7 @@
                 <th>Descrição</th>
                 <th>Grátis?</th>
                 <th>Moedas</th>
-                <th>Vitórias</th>
+                <th>Gemas</th>
                 <th>Data de criação</th>
                 <th>Ações</th>
             </tr>
@@ -57,7 +57,7 @@
                 <td>{{ item.Descricao }}</td>
                 <td>{{ 'Sim' if item.EhGratis else 'Não' }}</td>
                 <td>{{ item.ValorMoedas }}</td>
-                <td>{{ item.Num_Vitorias }}</td>
+                <td>{{ item.ValorGemas }}</td>
                 <td>{{ item.DataCriacao | format_datetime }}</td>
                 <td>
                     <a href="/editar_item/{{ item.ID_Item }}" class="btn btn-sm btn-warning">Editar</a>

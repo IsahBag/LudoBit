@@ -32,6 +32,17 @@
     {% endif %}
 
     <h1 class="mb-4">Jogadores Cadastrados</h1>
+
+    <form class="row g-3 mb-4" method="get" action="/listar_jogadores">
+      <div class="col-auto">
+          <input type="text" name="email" class="form-control" placeholder="Buscar por email" value="{{ email }}">
+      </div>
+      <div class="col-auto">
+          <button type="submit" class="btn btn-primary">Buscar</button>
+          <a href="/listar_jogadores" class="btn btn-secondary">Limpar</a>
+      </div>
+  </form>
+  
     <a href="/novo_jogador" class="btn btn-success mb-3">Adicionar Novo Jogador</a>
     <a href="/" class="btn btn-secondary mb-3">Voltar para o Início</a>
     <table class="table table-bordered table-striped">
@@ -43,6 +54,7 @@
                 <th>Skin (ID)</th>
                 <th>Tipo de usuário</th>
                 <th>Data de cadastro</th>
+                <th>Imagem do Usuário (ID)</th>
                 <th>Moedas</th>
                 <th>Gemas</th>
                 <th>Partidas</th>
@@ -60,6 +72,7 @@
                 <td>{{ jogador.Id_Skin }}</td>
                 <td>{{ jogador.Tipo_User }}</td>
                 <td>{{ jogador.DataCadastro | format_datetime }}</td>
+                <td>{{ jogador.ImagemUsuario }}</td>
                 <td>{{ jogador.Moedas }}</td>
                 <td>{{ jogador.Gemas }}</td>
                 <td>{{ jogador.Partidas }}</td>

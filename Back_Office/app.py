@@ -1,6 +1,7 @@
 from flask import Flask, request, jsonify, render_template, redirect
 from datetime import datetime
 import pymssql
+from pymssql import IntegrityError
 import json
 import os
 import requests
@@ -9,7 +10,7 @@ import base64
 
 app = Flask(__name__)
 
-# load_dotenv()
+#load_dotenv()
 
 IMGUR_CLIENT_ID = 'ffdc344e88aae44'
 
@@ -104,7 +105,7 @@ def novo_item():
         conn = get_connection()
         cursor = conn.cursor()
         cursor.execute("""
-            INSERT INTO Itens (Nome, Descricao, Imagem, EhGratis, ValorMoedas, Num_Vitorias)
+            INSERT INTO Itens (Nome, Descricao, Imagem, EhGratis, ValorMoedas, ValorGemas)
             VALUES (%s, %s, %s, %s, %s, %s)
         """, (
             dados['Nome'],
@@ -112,7 +113,7 @@ def novo_item():
             imagens_serializadas,
             int(dados.get('EhGratis', 0)),
             int(dados.get('ValorMoedas', 0)),
-            int(dados.get('Num_Vitorias', 0))
+            int(dados.get('ValorGemas', 0))
         ))
         conn.commit()
         cursor.execute("SELECT * FROM Itens")
@@ -159,7 +160,7 @@ def editar_item(id):
                 Imagem       = %s,
                 EhGratis     = %s,
                 ValorMoedas  = %s,
-                Num_Vitorias = %s
+                ValorGemas = %s
             WHERE ID_Item = %s
         """, (
             dados['Nome'],
@@ -167,7 +168,7 @@ def editar_item(id):
             imagens_serializadas,
             int(dados.get('EhGratis', 0)),
             int(dados.get('ValorMoedas', 0)),
-            int(dados.get('Num_Vitorias', 0)),
+            int(dados.get('ValorGemas', 0)),
             id
         ))
         conn.commit()
@@ -196,26 +197,94 @@ def editar_item(id):
 def deletar_item(id):
     conn = get_connection()
     cursor = conn.cursor()
+
+    # Verificar se o item está relacionado com alguma compra
+    cursor.execute("SELECT COUNT(*) FROM Compra WHERE ID_Item = %s", (id,))
+    compras_relacionadas = cursor.fetchone()[0]
+
+    # Verificar se o item está relacionado com algum jogador (por exemplo como skin)
+    cursor.execute("SELECT COUNT(*) FROM Jogadores WHERE ID_Skin = %s", (id,))
+    jogadores_relacionados = cursor.fetchone()[0]
+
+    if compras_relacionadas > 0 or jogadores_relacionados > 0:
+        # Atualizar a lista de itens mesmo sem excluir
+        cursor.execute("SELECT * FROM Itens")
+        colunas = [column[0] for column in cursor.description]
+        itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+        conn.close()
+
+        mensagem = "❌ Não é possível excluir este item, pois ele está vinculado a: "
+        if compras_relacionadas > 0:
+            mensagem += "uma ou mais compras"
+        if compras_relacionadas > 0 and jogadores_relacionados > 0:
+            mensagem += " e "
+        if jogadores_relacionados > 0:
+            mensagem += "um ou mais jogadores"
+        mensagem += "."
+
+        return render_template(
+            'listar_itens.html',
+            itens=itens,
+            mensagem=mensagem,
+            tipo="danger"
+        )
+
     # Buscar as imagens antes de deletar
     cursor.execute("SELECT Imagem FROM Itens WHERE ID_Item = %s", (id,))
     row = cursor.fetchone()
     if row:
         try:
             imagens = json.loads(row[0]) if row[0] else {}
-            print("Imagens a serem removidas:", imagens)  # apenas log
-            # Aqui você pode adicionar lógica para excluir os arquivos, se forem locais
-            # por exemplo: os.path.remove(path) se você salvar arquivos no servidor
+            print("Imagens a serem removidas:", imagens)
+            # Aqui você pode excluir os arquivos, se forem locais
         except json.JSONDecodeError:
             print("O campo 'Imagem' não está no formato JSON.")
-    # Deletar o item do banco
-    cursor.execute("DELETE FROM Itens WHERE ID_Item = %s", (id,))
-    conn.commit()
-    # Atualizar a lista de itens
-    cursor.execute("SELECT * FROM Itens")
-    colunas = [column[0] for column in cursor.description]
-    itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
-    conn.close()
-    return render_template('listar_itens.html', itens=itens, mensagem="Item excluído com sucesso!", tipo="success")
+
+    try:
+        # Tentar deletar o item
+        cursor.execute("DELETE FROM Itens WHERE ID_Item = %s", (id,))
+        conn.commit()
+
+        # Atualizar a lista após exclusão
+        cursor.execute("SELECT * FROM Itens")
+        colunas = [column[0] for column in cursor.description]
+        itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+        conn.close()
+
+        return render_template(
+            'listar_itens.html',
+            itens=itens,
+            mensagem="Item excluído com sucesso!",
+            tipo="success"
+        )
+
+    except IntegrityError:
+        conn.rollback()
+        cursor.execute("SELECT * FROM Itens")
+        colunas = [column[0] for column in cursor.description]
+        itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+        conn.close()
+
+        return render_template(
+            'listar_itens.html',
+            itens=itens,
+            mensagem="❌ Não foi possível excluir este item devido a dependências.",
+            tipo="danger"
+        )
+
+    except Exception as e:
+        conn.rollback()
+        cursor.execute("SELECT * FROM Itens")
+        colunas = [column[0] for column in cursor.description]
+        itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+        conn.close()
+
+        return render_template(
+            'listar_itens.html',
+            itens=itens,
+            mensagem=f"Erro ao tentar excluir o item: {str(e)}",
+            tipo="danger"
+        )
 
 # Confirmar exclusão do item
 @app.route('/confirmar_delete_item/<int:id>')
@@ -239,30 +308,55 @@ def confirmar_delete_item(id):
 def listar_jogadores():
     mensagem = request.args.get('mensagem')
     tipo = request.args.get('tipo')
+    email_busca = request.args.get('email', '')  # valor padrão vazio
+
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("SELECT * FROM Jogadores")
+
+    if email_busca:
+        cursor.execute("SELECT * FROM Jogadores WHERE Email LIKE %s", (f"%{email_busca}%",))
+    else:
+        cursor.execute("SELECT * FROM Jogadores")
+
     colunas = [column[0] for column in cursor.description]
     jogadores = [dict(zip(colunas, row)) for row in cursor.fetchall()]
     conn.close()
-    return render_template('listar_jogadores.html', jogadores=jogadores, mensagem=mensagem, tipo=tipo)
+
+    return render_template(
+        'listar_jogadores.html',
+        jogadores=jogadores,
+        mensagem=mensagem,
+        tipo=tipo,
+        email=email_busca  
+    )
 
 
 # Rota para criar novo jogador
 @app.route('/novo_jogador', methods=['GET', 'POST'])
 def novo_jogador():
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    # Buscar skins para preencher o dropdown
+    cursor.execute("SELECT ID_Item, Nome FROM Itens")
+    skins = cursor.fetchall()
+
     if request.method == 'POST':
         dados = request.form
-        conn = get_connection()
-        cursor = conn.cursor()
+
+        # Se nenhum Id_Skin for selecionado, usa a primeira skin da lista (se existir)
+        id_skin = dados.get('Id_Skin') or (str(skins[0][0]) if skins else None)
+
         cursor.execute("""
-            INSERT INTO Jogadores (NomeUsuario, Email, Senha, Id_Skin, Tipo_User, ImagemUsuario, Moedas, Gemas, Partidas, Vitorias)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            INSERT INTO Jogadores (
+                NomeUsuario, Email, Senha, Id_Skin, Tipo_User, ImagemUsuario,
+                Moedas, Gemas, Partidas, Vitorias
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """, (
             dados['NomeUsuario'],
             dados['Email'],
             dados['Senha'],
-            dados.get('Id_Skin'),
+            id_skin,
             dados.get('Tipo_User'),
             dados.get('ImagemUsuario'),
             dados.get('Moedas', 0),
@@ -270,10 +364,13 @@ def novo_jogador():
             dados.get('Partidas', 0),
             dados.get('Vitorias', 0)
         ))
+
         conn.commit()
         conn.close()
         return redirect('/listar_jogadores?mensagem=Jogador criado com sucesso!&tipo=success')
-    return render_template('novo_jogador.html')
+
+    conn.close()
+    return render_template('novo_jogador.html', skins=skins)
 
 
 # Rota para editar jogador
@@ -303,22 +400,66 @@ def editar_jogador(id):
         conn.close()
         return redirect('/listar_jogadores?mensagem=Jogador atualizado com sucesso!&tipo=success')
     else:
+        # Buscar os dados do jogador
         cursor.execute("SELECT * FROM Jogadores WHERE ID_Jogador = %s", (id,))
         colunas = [column[0] for column in cursor.description]
         jogador = dict(zip(colunas, cursor.fetchone()))
-        conn.close()
-        return render_template('editar_jogador.html', jogador=jogador)
 
+        # Buscar todas as skins disponíveis
+        cursor.execute("SELECT ID_Item, Nome FROM Itens")
+        skins = cursor.fetchall()
+
+        conn.close()
+        return render_template('editar_jogador.html', jogador=jogador, skins=skins)
 
 # Rota para excluir jogador
 @app.route('/deletar_jogador/<int:id>', methods=['POST'])
 def deletar_jogador(id):
     conn = get_connection()
     cursor = conn.cursor()
-    cursor.execute("DELETE FROM Jogadores WHERE ID_Jogador = %s", (id,))
-    conn.commit()
-    conn.close()
-    return redirect('/listar_jogadores?mensagem=Jogador excluído com sucesso!&tipo=success')
+
+    try:
+        # Verificar se o jogador está relacionado com alguma compra
+        cursor.execute("SELECT COUNT(*) FROM Compra WHERE ID_Jogador = %s", (id,))
+        compras_relacionadas = cursor.fetchone()[0]
+
+        if compras_relacionadas > 0:
+            # Jogador tem dependência — retornar lista com erro
+            cursor.execute("SELECT * FROM Jogadores")
+            colunas = [col[0] for col in cursor.description]
+            jogadores = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+            conn.close()
+            return render_template(
+                'listar_jogadores.html',
+                jogadores=jogadores,
+                mensagem="Não é possível excluir o jogador pois ele está associado a uma ou mais compras.",
+                tipo="danger"
+            )
+
+        # Deletar o jogador
+        cursor.execute("DELETE FROM Jogadores WHERE ID_Jogador = %s", (id,))
+        conn.commit()
+
+        # Atualizar lista após exclusão
+        cursor.execute("SELECT * FROM Jogadores")
+        colunas = [col[0] for col in cursor.description]
+        jogadores = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+        conn.close()
+        return render_template(
+            'listar_jogadores.html',
+            jogadores=jogadores,
+            mensagem="Jogador excluído com sucesso!",
+            tipo="success"
+        )
+    except Exception as e:
+        conn.rollback()
+        conn.close()
+        return render_template(
+            'listar_jogadores.html',
+            jogadores=[],
+            mensagem="Erro ao tentar excluir o jogador.",
+            tipo="danger"
+        )
 
 
 # Confirmação da exclusão do jogador
@@ -431,7 +572,7 @@ def confirmar_delete_compra(id):
 # ----------- ROTAS PARA LISTAR PARTIDAS E HISTORICO ----------- #
 
 # Rota para listar partidas
-@app.route('/listar_partidas')
+'''@app.route('/listar_partidas')
 def listar_partidas():
     conn = get_connection()
     cursor = conn.cursor()
@@ -439,7 +580,7 @@ def listar_partidas():
     colunas = [column[0] for column in cursor.description]
     partidas = [dict(zip(colunas, row)) for row in cursor.fetchall()]
     conn.close()
-    return render_template('listar_partidas.html', partidas=partidas)
+    return render_template('listar_partidas.html', partidas=partidas)'''
 
 # Rota para listar histórico
 @app.route('/listar_historico')

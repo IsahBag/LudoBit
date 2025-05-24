@@ -8,6 +8,13 @@
 <body class="container py-5">
     <h2>Confirmar Exclusão</h2>
 
+    {# Exibir mensagem, se houver #}
+    {% if mensagem %}
+        <div class="alert alert-{{ tipo or 'info' }}">
+            {{ mensagem }}
+        </div>
+    {% endif %}
+
     <div class="alert alert-warning">
         Tem certeza que deseja excluir o item <strong>{{ item.Nome }}</strong>?
     </div>
