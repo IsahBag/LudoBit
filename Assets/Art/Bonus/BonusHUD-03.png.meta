@@ -160,7 +160,8 @@ TextureImporter:
     secondaryTextures: []
     spriteCustomMetadata:
       entries: []
-    nameFileIdTable: {}
+    nameFileIdTable:
+      BonusHUD-03_0: -5407802811657334106
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

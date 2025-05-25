@@ -1,119 +1,205 @@
+using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.UI;
+using System.Collections;
 
-public class DiceController : MonoBehaviour
+public class DiceController : NetworkBehaviour
 {
-  public static DiceController Instance;
-  [SerializeField] private Button rollButton;
-  public GameObject[] diceFaces;
-  [SerializeField] private BonusSystem bonusSystem;
+    [Header("Configurações")]
+    [SerializeField] private float rollAnimationSpeed = 0.1f;
+    
+    [Header("Efeito Hover")]
+    [SerializeField] private Color hoverColor = new Color(1.2f, 1.2f, 1f);
+    [SerializeField] private float hoverScaleFactor = 1.1f;
+    
+    [Header("Referências")]
+    [SerializeField] private SpriteRenderer[] faceRenderers = new SpriteRenderer[6];
 
+    private NetworkVariable<int> currentValue = new NetworkVariable<int>(1);
+    private NetworkVariable<bool> isRolling = new NetworkVariable<bool>(false);
+    private NetworkVariable<ulong> ownerClientId = new NetworkVariable<ulong>();
+    private Collider2D diceCollider;
+    private Vector3 originalScale;
+    private Color[] originalColors;
 
-  private void Awake()
-  {
-    if (Instance != null && Instance != this)
+    private void Awake()
     {
-      Destroy(gameObject); // Evita duplicatas
-      return;
+        diceCollider = GetComponent<Collider2D>();
+        originalScale = transform.localScale;
+        originalColors = new Color[6];
+
+        if (faceRenderers.Length != 6)
+        {
+            Debug.LogError("Configure exatamente 6 SpriteRenderers no Inspector!", gameObject);
+            return;
+        }
+
+        LoadAndConfigureFaces();
     }
 
-    Instance = this;
-    DontDestroyOnLoad(gameObject); // Opcional: mantém entre cenas
-  }
-
-  public void OnRollButtonPressed()
-  {
-    StartCoroutine(RollDice());
-  }
-
-  public System.Collections.IEnumerator RollDice()
-  {
-    DisableRollButon();
-
-    int roll = Random.Range(1, 7);
-
-    SoundManager.Instance.PlayDice();
-
-    Debug.Log("Rolou: " + roll + (bonusSystem.getBonusDiceNumber() > 0 ? "/Bonus: " + bonusSystem.getBonusDiceNumber().ToString(): ""));
-    roll = bonusSystem.applyBonusDiceNumberToRoll(roll);
-
-    yield return StartCoroutine(RollDiceAnimation(roll));
-
-    UpdateDiceFace(roll);
-    PlayerAction(roll);
-  }
-
-  void PlayerAction(int roll)
-  {
-    PlayerManager.Instance.SetRolledValue(roll);
-
-    var movable = PlayerManager.Instance.GetMovablePieces(roll);
-    if (movable == null)
+    public override void OnNetworkSpawn()
     {
-      return;
-    }
-    if (movable.Count == 0)
-    {
-      if (bonusSystem.isExtraDiceRoll())
-      {
-        EnableRollButton();
-        Debug.Log("Turno extra");
-      }
-      else
-      {
-        Debug.Log("Nenhuma peça pode se mover. Passando o turno...");
-        PlayerManager.Instance.NextTurn();
-        return; 
-      }
+        if (IsOwner)
+        {
+            ownerClientId.Value = OwnerClientId;
+        }
+        
+        diceCollider.enabled = IsOwner;
+        
+        if (IsOwner)
+        {
+            LoadAndConfigureFaces();
+        }
+
+        UpdateVisibility();
+        
+        ownerClientId.OnValueChanged += OnOwnerClientIdChanged;
+        currentValue.OnValueChanged += OnDiceValueChanged;
+        isRolling.OnValueChanged += OnRollingStateChanged;
     }
 
-    PlayerManager.Instance.AllowSelection(true);
-  }
+    public override void OnNetworkDespawn()
+    {
+        ownerClientId.OnValueChanged -= OnOwnerClientIdChanged;
+        currentValue.OnValueChanged -= OnDiceValueChanged;
+        isRolling.OnValueChanged -= OnRollingStateChanged;
+    }
 
-  void UpdateDiceFace(int number)
-  {
-    for (int i = 0; i < diceFaces.Length; i++)
-      diceFaces[i].SetActive(i == number - 1);
-  }
+    private void OnOwnerClientIdChanged(ulong previousValue, ulong newValue)
+    {
+        UpdateVisibility();
+    }
 
-  void DisableRollButon()
-  {
-    rollButton.interactable = false;
-  }
+    private void OnDiceValueChanged(int previousValue, int newValue)
+    {
+        UpdateActiveFace(newValue);
+    }
 
-  public void EnableRollButton()
-  {
-    rollButton.interactable = true;
-  }
+    private void OnRollingStateChanged(bool previousValue, bool newValue)
+    {
+        if (newValue)
+        {
+            StartCoroutine(RollAnimationCoroutine());
+        }
+    }
 
-  System.Collections.IEnumerator RollDiceAnimation(int result)
-  {
-      int totalFaces = diceFaces.Length;
-      int totalSteps = totalFaces * 2 + result - 1; // 2 voltas + resultado
+    private void UpdateVisibility()
+    {
+        bool shouldBeVisible = NetworkManager.Singleton.LocalClientId == ownerClientId.Value;
+        
+        foreach (var renderer in faceRenderers)
+        {
+            renderer.enabled = shouldBeVisible;
+        }
+    }
 
-      int currentIndex = 0;
+    private void LoadAndConfigureFaces()
+    {
+        string skinName = PlayerDataManager.Instance?.GetPlayerInfo(OwnerClientId).skin ?? "Standard";
+        
+        for (int i = 0; i < 6; i++)
+        {
+            faceRenderers[i].sprite = SkinManager.LoadDiceSprite((i+1).ToString(), skinName);
+            originalColors[i] = faceRenderers[i].color;
+            faceRenderers[i].gameObject.SetActive(false);
+        }
+    }
 
-      for (int i = 0; i < totalSteps; i++)
-      {
-          // Desativa todas as faces
-          for (int j = 0; j < totalFaces; j++)
-          {
-              diceFaces[j].SetActive(false);
-          }
+    private void Update()
+    {
+        if (!IsOwner) return;
 
-          // Ativa a próxima face
-          diceFaces[currentIndex].SetActive(true);
+        HandleHoverAndClick();
+    }
 
-          currentIndex = (currentIndex + 1) % totalFaces;
+    private void HandleHoverAndClick()
+    {
+        Vector2 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+        bool isHovering = diceCollider.OverlapPoint(mousePos);
 
-          yield return new WaitForSeconds(0.07f); // velocidade da rotação
-      }
+        transform.localScale = isHovering ? originalScale * hoverScaleFactor : originalScale;
+        
+        if (isHovering && Input.GetMouseButtonDown(0) && !isRolling.Value)
+        {
+            RollDiceServerRpc();
+        }
+    }
 
-      // Corrige para ativar apenas o resultado final
-      for (int j = 0; j < totalFaces; j++)
-      {
-          diceFaces[j].SetActive(j == result - 1);
-      }
-  }
+    [ServerRpc]
+    private void RollDiceServerRpc()
+    {
+        if (isRolling.Value) return;
+        
+        isRolling.Value = true;
+        StartRollAnimationClientRpc();
+        StartCoroutine(RollAnimationCoroutine());
+    }
 
+    [ClientRpc]
+    private void StartRollAnimationClientRpc()
+    {
+        if (!IsServer) // O servidor já inicia a animação localmente
+        {
+            StartCoroutine(RollAnimationCoroutine());
+        }
+    }
+
+    private IEnumerator RollAnimationCoroutine()
+    {
+        float duration = 1.5f;
+        float elapsed = 0f;
+        
+        while (elapsed < duration)
+        {
+            int randomFace = Random.Range(0, 6);
+            UpdateActiveFaceClientRpc(randomFace + 1);
+            yield return new WaitForSeconds(rollAnimationSpeed);
+            elapsed += rollAnimationSpeed;
+        }
+
+        if (IsServer)
+        {
+            currentValue.Value = Random.Range(1, 7);
+            isRolling.Value = false;
+        }
+    }
+
+    [ClientRpc]
+    private void UpdateActiveFaceClientRpc(int faceIndex)
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            bool isActive = (i == faceIndex - 1);
+            faceRenderers[i].gameObject.SetActive(isActive);
+            
+            if (isActive)
+            {
+                faceRenderers[i].color = hoverColor;
+            }
+            else
+            {
+                faceRenderers[i].color = originalColors[i];
+            }
+        }
+    }
+
+    private void UpdateActiveFace(int faceIndex)
+    {
+        for (int i = 0; i < 6; i++)
+        {
+            bool isActive = (i == faceIndex - 1);
+            faceRenderers[i].gameObject.SetActive(isActive);
+            faceRenderers[i].color = isActive ? hoverColor : originalColors[i];
+        }
+    }
+
+    #if UNITY_EDITOR
+    private void OnValidate()
+    {
+        if (faceRenderers.Length != 6)
+        {
+            System.Array.Resize(ref faceRenderers, 6);
+            Debug.LogWarning("Redimensionado para 6 faces. Configure os SpriteRenderers!", gameObject);
+        }
+    }
+    #endif
 }
