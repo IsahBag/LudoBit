@@ -1,7 +1,8 @@
-from flask import Flask, request, jsonify, render_template, redirect
+from flask import Flask, request, jsonify, render_template, redirect, session, url_for, flash
 from datetime import datetime
-import pymssql
 from pymssql import IntegrityError
+from functools import wraps
+import pymssql
 import json
 import os
 import requests
@@ -11,6 +12,9 @@ import base64
 app = Flask(__name__)
 
 #load_dotenv()
+
+# ----------- CONFIGURAÇÕES ----------- #
+app.secret_key = 'chave_super_secreta_segura'
 
 IMGUR_CLIENT_ID = 'ffdc344e88aae44'
 
@@ -45,12 +49,67 @@ def get_connection():
         port=1433
     )
 
+# ----------- ROTA DE LOGIN/LOGOUT ----------- #
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        email = request.form['email']
+        senha = request.form['senha']
+
+        conn = get_connection()
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM Jogadores WHERE Email=%s AND Senha=%s", (email, senha))
+        usuario = cursor.fetchone()
+        conn.close()
+
+        if usuario:
+            # Verifica se é admin antes de definir sessão e exibir mensagem
+            if usuario[5] == 'admin':  # Coluna Tipo_User
+                session['usuario_id'] = usuario[0]
+                session['tipo_user'] = usuario[5]
+                flash('Login realizado com sucesso!', 'success')
+                return redirect(url_for('home'))
+            else:
+                flash('Acesso restrito: apenas administradores podem acessar este painel.', 'danger')
+                return redirect(url_for('login'))
+        else:
+            flash('Email ou senha inválidos.', 'danger')
+            return redirect(url_for('login'))
+    
+    return render_template('login.html')
+
+
+# Rota para logout  
+@app.route('/logout')
+def logout():
+    session.clear()
+    flash("Você saiu da conta.", "info")
+    return redirect(url_for('login'))
+
+# Decorators
+def admin_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if 'usuario_id' not in session:
+            flash("Faça login para continuar.", "warning")
+            return redirect(url_for('login'))
+        if session.get('tipo_user') != 'admin':
+            flash("Acesso restrito a administradores.", "danger")
+            return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+# ----------- ROTAS PARA HOMEPAGE ----------- #
 @app.route('/')
+@admin_required
 def home():
     return render_template('index.html')
 
-# Rota para listar itens
+# ----------- ROTAS DE ITENS----------- #
+
+# Rota para listar temas
 @app.route('/listar_temas')
+@admin_required
 def listar_temas():
     conn = get_connection()
     cursor = conn.cursor()
@@ -60,8 +119,9 @@ def listar_temas():
     conn.close()
     return render_template('listar_temas.html', itens=resultado)
 
-# Rota para criar item
+# Rota para criar temas
 @app.route('/novo_tema', methods=['GET', 'POST'])
+@admin_required
 def novo_tema():
     if request.method == 'POST':
         dados = request.form
@@ -123,7 +183,9 @@ def novo_tema():
         return render_template('listar_temas.html', itens=itens, mensagem="Tema criado com sucesso!", tipo="success")
     return render_template('novo_tema.html')
 
+# Rota para editar tema
 @app.route('/editar_tema/<int:id>', methods=['GET', 'POST'])
+@admin_required
 def editar_tema(id):
     conn   = get_connection()
     cursor = conn.cursor()
@@ -192,8 +254,9 @@ def editar_tema(id):
     imagens = json.loads(item.get('Imagem') or '{}')
     return render_template('editar_tema.html', item=item, imagens=imagens)
     
-
+# Rota para excluir tema
 @app.route('/deletar_tema/<int:id>', methods=['POST'])
+@admin_required
 def deletar_tema(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -288,6 +351,7 @@ def deletar_tema(id):
 
 # Confirmar exclusão do item
 @app.route('/confirmar_delete_tema/<int:id>')
+@admin_required
 def confirmar_delete_tema(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -305,6 +369,7 @@ def confirmar_delete_tema(id):
 
 # Rota para listar jogadores
 @app.route('/listar_jogadores')
+@admin_required
 def listar_jogadores():
     mensagem = request.args.get('mensagem')
     tipo = request.args.get('tipo')
@@ -333,6 +398,7 @@ def listar_jogadores():
 
 # Rota para criar novo jogador
 @app.route('/novo_jogador', methods=['GET', 'POST'])
+@admin_required
 def novo_jogador():
     conn = get_connection()
     cursor = conn.cursor()
@@ -374,6 +440,7 @@ def novo_jogador():
 
 # Rota para editar jogador
 @app.route('/editar_jogador/<int:id>', methods=['GET', 'POST'])
+@admin_required
 def editar_jogador(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -413,6 +480,7 @@ def editar_jogador(id):
 
 # Rota para excluir jogador
 @app.route('/deletar_jogador/<int:id>', methods=['POST'])
+@admin_required
 def deletar_jogador(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -463,6 +531,7 @@ def deletar_jogador(id):
 
 # Confirmação da exclusão do jogador
 @app.route('/confirmar_delete_jogador/<int:id>')
+@admin_required
 def confirmar_delete_jogador(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -480,6 +549,7 @@ def confirmar_delete_jogador(id):
 
 # Rota para listar compras
 @app.route('/listar_compras')
+@admin_required
 def listar_compras():
     conn = get_connection()
     cursor = conn.cursor()
@@ -491,6 +561,7 @@ def listar_compras():
 
 # Rota para criar nova compra
 @app.route('/nova_compra', methods=['GET', 'POST'])
+@admin_required
 def nova_compra():
     conn = get_connection()
     cursor = conn.cursor()
@@ -527,6 +598,7 @@ def nova_compra():
 
 # Rota para editar compra
 @app.route('/editar_compra/<int:id>', methods=['GET', 'POST'])
+@admin_required
 def editar_compra(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -565,6 +637,7 @@ def editar_compra(id):
 
 # Rota para excluir compra
 @app.route('/deletar_compra/<int:id>', methods=['POST'])
+@admin_required
 def deletar_compra(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -578,6 +651,7 @@ def deletar_compra(id):
 
 # Confirmação da exclusão da compra
 @app.route('/confirmar_delete_compra/<int:id>')
+@admin_required
 def confirmar_delete_compra(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -596,6 +670,7 @@ def confirmar_delete_compra(id):
 
 # Rota para listar partidas
 '''@app.route('/listar_partidas')
+@admin_required
 def listar_partidas():
     conn = get_connection()
     cursor = conn.cursor()
@@ -607,6 +682,7 @@ def listar_partidas():
 
 # Rota para listar histórico
 @app.route('/listar_historico')
+@admin_required
 def listar_historico():
     conn = get_connection()
     cursor = conn.cursor()
@@ -616,34 +692,6 @@ def listar_historico():
     conn.close()
     return render_template('listar_historico.html', historico=historico)
 
-# ----------- ROTAS DE LOGIN NO UNITY ----------- #
-@app.route('/login', methods=['POST'])
-def login():
-    data = request.get_json()
-    email = data.get('email')
-    senha = data.get('senha')
-
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM Jogadores WHERE Email = %s AND Senha = %s", (email, senha))
-    jogador = cursor.fetchone()
-
-    if jogador:
-        colunas = [column[0] for column in cursor.description]
-        jogador_dict = dict(zip(colunas, jogador))
-        conn.close()
-        return jsonify({
-            'status': 'success',
-            'mensagem': 'Login realizado com sucesso',
-            'tipo_usuario': jogador_dict['Tipo_User'],
-            'dados': jogador_dict
-        })
-    else:
-        conn.close()
-        return jsonify({
-            'status': 'error',
-            'mensagem': 'Email ou senha inválidos'
-        }), 401
-
+# ----------- CHAMADA DA API ----------- #
 if __name__ == '__main__':
     app.run(debug=True)
