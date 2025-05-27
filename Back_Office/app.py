@@ -6,7 +6,7 @@ import json
 import os
 import requests
 import base64
-#from dotenv import load_dotenv
+# from dotenv import load_dotenv
 
 app = Flask(__name__)
 
@@ -50,19 +50,19 @@ def home():
     return render_template('index.html')
 
 # Rota para listar itens
-@app.route('/listar_itens')
-def listar_itens_html():
+@app.route('/listar_temas')
+def listar_temas():
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM Itens")
     colunas = [column[0] for column in cursor.description]
     resultado = [dict(zip(colunas, row)) for row in cursor.fetchall()]
     conn.close()
-    return render_template('listar_itens.html', itens=resultado)
+    return render_template('listar_temas.html', itens=resultado)
 
 # Rota para criar item
-@app.route('/novo_item', methods=['GET', 'POST'])
-def novo_item():
+@app.route('/novo_tema', methods=['GET', 'POST'])
+def novo_tema():
     if request.method == 'POST':
         dados = request.form
         arquivos = request.files
@@ -120,11 +120,11 @@ def novo_item():
         colunas = [column[0] for column in cursor.description]
         itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
         conn.close()
-        return render_template('listar_itens.html', itens=itens, mensagem="Item criado com sucesso!", tipo="success")
-    return render_template('novo_item.html')
+        return render_template('listar_temas.html', itens=itens, mensagem="Tema criado com sucesso!", tipo="success")
+    return render_template('novo_tema.html')
 
-@app.route('/editar_item/<int:id>', methods=['GET', 'POST'])
-def editar_item(id):
+@app.route('/editar_tema/<int:id>', methods=['GET', 'POST'])
+def editar_tema(id):
     conn   = get_connection()
     cursor = conn.cursor()
     if request.method == 'POST':
@@ -178,9 +178,9 @@ def editar_item(id):
         itens   = [dict(zip(colunas, r)) for r in cursor.fetchall()]
         conn.close()
         return render_template(
-            'listar_itens.html',
+            'listar_temas.html',
             itens=itens,
-            mensagem="Item atualizado com sucesso!",
+            mensagem="Tema atualizado com sucesso!",
             tipo="success"
         )
     # ----- GET: carrega dados para o formulário -----
@@ -190,11 +190,11 @@ def editar_item(id):
     conn.close()
     # Converte o JSON de imagens para dicionário (ou {} se vazio)
     imagens = json.loads(item.get('Imagem') or '{}')
-    return render_template('editar_item.html', item=item, imagens=imagens)
+    return render_template('editar_tema.html', item=item, imagens=imagens)
     
 
-@app.route('/deletar_item/<int:id>', methods=['POST'])
-def deletar_item(id):
+@app.route('/deletar_tema/<int:id>', methods=['POST'])
+def deletar_tema(id):
     conn = get_connection()
     cursor = conn.cursor()
 
@@ -213,7 +213,7 @@ def deletar_item(id):
         itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
         conn.close()
 
-        mensagem = "❌ Não é possível excluir este item, pois ele está vinculado a: "
+        mensagem = "❌ Não é possível excluir este tema, pois ele está vinculado a: "
         if compras_relacionadas > 0:
             mensagem += "uma ou mais compras"
         if compras_relacionadas > 0 and jogadores_relacionados > 0:
@@ -223,7 +223,7 @@ def deletar_item(id):
         mensagem += "."
 
         return render_template(
-            'listar_itens.html',
+            'listar_temas.html',
             itens=itens,
             mensagem=mensagem,
             tipo="danger"
@@ -252,7 +252,7 @@ def deletar_item(id):
         conn.close()
 
         return render_template(
-            'listar_itens.html',
+            'listar_temas.html',
             itens=itens,
             mensagem="Item excluído com sucesso!",
             tipo="success"
@@ -266,9 +266,9 @@ def deletar_item(id):
         conn.close()
 
         return render_template(
-            'listar_itens.html',
+            'listar_temas.html',
             itens=itens,
-            mensagem="❌ Não foi possível excluir este item devido a dependências.",
+            mensagem="❌ Não foi possível excluir este tema devido a dependências.",
             tipo="danger"
         )
 
@@ -280,26 +280,26 @@ def deletar_item(id):
         conn.close()
 
         return render_template(
-            'listar_itens.html',
+            'listar_temas.html',
             itens=itens,
-            mensagem=f"Erro ao tentar excluir o item: {str(e)}",
+            mensagem=f"Erro ao tentar excluir o tema: {str(e)}",
             tipo="danger"
         )
 
 # Confirmar exclusão do item
-@app.route('/confirmar_delete_item/<int:id>')
-def confirmar_delete_item(id):
+@app.route('/confirmar_delete_tema/<int:id>')
+def confirmar_delete_tema(id):
     conn = get_connection()
     cursor = conn.cursor()
     cursor.execute("SELECT * FROM Itens WHERE ID_Item = %s", (id,))
     row = cursor.fetchone()
     if row is None:
         conn.close()
-        return "Item não encontrado", 404
+        return "Tema não encontrado", 404
     colunas = [column[0] for column in cursor.description]
     item = dict(zip(colunas, row))
     conn.close()
-    return render_template('confirmar_delete_item.html', item=item)
+    return render_template('confirmar_delete_tema.html', item=item)
 
 # ----------- ROTAS DE JOGADORES ----------- #
 

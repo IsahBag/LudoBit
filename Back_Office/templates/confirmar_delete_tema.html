@@ -16,12 +16,12 @@
     {% endif %}
 
     <div class="alert alert-warning">
-        Tem certeza que deseja excluir o item <strong>{{ item.Nome }}</strong>?
+        Tem certeza que deseja excluir o tema <strong>{{ item.Nome }}</strong>?
     </div>
 
-    <form method="POST" action="{{ url_for('deletar_item', id=item.ID_Item) }}">
+    <form method="POST" action="{{ url_for('deletar_tema', id=item.ID_Item) }}">
         <button type="submit" class="btn btn-danger">Confirmar Exclusão</button>
-        <a href="{{ url_for('listar_itens_html') }}" class="btn btn-secondary">Cancelar</a>
+        <a href="{{ url_for('listar_temas') }}" class="btn btn-secondary">Cancelar</a>
     </form>
 </body>
 </html>

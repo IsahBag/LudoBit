@@ -2,13 +2,13 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Editar Item</title>
+    <title>Editar Tema</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>.thumb{max-width:80px; max-height:80px;}</style>
 </head>
 <body class="container py-5">
-    <h2 class="mb-4">Editar Item</h2>
-    <form method="post" action="{{ url_for('editar_item', id=item.ID_Item) }}" enctype="multipart/form-data">
+    <h2 class="mb-4">Editar Tema</h2>
+    <form method="post" action="{{ url_for('editar_tema', id=item.ID_Item) }}" enctype="multipart/form-data">
         <input type="hidden" name="imagens_existentes" value='{{ item.Imagem|e }}'>
         <!-- Campos de texto --------------------------------------------------->
         <div class="mb-3">
@@ -69,7 +69,7 @@
         </div>
         <!-- Botões ------------------------------------------------------------>
         <button type="submit" class="btn btn-success">Salvar Alterações</button>
-        <a href="{{ url_for('listar_itens_html') }}" class="btn btn-secondary">Cancelar</a>
+        <a href="{{ url_for('listar_temas') }}" class="btn btn-secondary">Cancelar</a>
     </form>
 </body>
 </html>
