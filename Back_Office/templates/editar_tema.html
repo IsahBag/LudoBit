@@ -9,7 +9,7 @@
 <body class="container py-5">
     <h2 class="mb-4">Editar Tema</h2>
     <form method="post" action="{{ url_for('editar_tema', id=item.ID_Item) }}" enctype="multipart/form-data">
-        <input type="hidden" name="imagens_existentes" value='{{ item.Imagem|e }}'>
+        <input type="hidden" name="imagens_existentes" value='{{ imagens|tojson }}'>
         <!-- Campos de texto --------------------------------------------------->
         <div class="mb-3">
             <label class="form-label">Nome</label>
