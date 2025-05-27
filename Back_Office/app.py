@@ -16,7 +16,7 @@ app = Flask(__name__)
 # ----------- CONFIGURAÇÕES ----------- #
 app.secret_key = 'chave_super_secreta_segura'
 
-IMGUR_CLIENT_ID = 'ffdc344e88aae44'
+IMGUR_CLIENT_ID = os.environ.get("IMGUR_CLIENT_ID")
 
 # Upload das imagens
 def upload_para_imgur(imagem):
@@ -28,6 +28,8 @@ def upload_para_imgur(imagem):
         response = requests.post("https://api.imgur.com/3/image", headers=headers, data=data)
         if response.status_code == 200:
             return response.json()['data']['link']
+        else:
+            print("Erro ao fazer upload no Imgur:", response.status_code, response.text)
     return None
 
 # Filtro para formato de data
