@@ -578,8 +578,8 @@ def nova_compra():
         dados = request.form
 
         # Se nenhum ID de skin ou jogadir for selecionado, usa a primeira da lista
-        id_skin = dados.get('ID_Item') or (str(skins[0][0]) if skins else None)
-        id_jogador = dados.get('ID_Jogador') or (str(jogadores[0][0]) if jogadores else None)
+        id_skin = dados.get('Id_Skin') or (str(skins[0][0]) if skins else None)
+        id_jogador = dados.get('Id_Jogador') or (str(jogadores[0][0]) if jogadores else None)
 
         cursor.execute("""
             INSERT INTO Compra (ID_Jogador, ID_Item)
