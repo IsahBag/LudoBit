@@ -8,10 +8,26 @@
 <body class="container py-5">
     <h1 class="mb-4">Editar Compra</h1>
     <form method="post">
-        <div class="mb-3"><label>ID do Item:</label><input type="number" name="ID_Item" class="form-control" value="{{ compra.ID_Item }}" required></div>
-        <div class="mb-3"><label>ID do Jogador:</label><input type="number" name="ID_Jogador" class="form-control" value="{{ compra.ID_Jogador }}" required></div>
+        <div class="mb-3">
+            <label for="ID_Item" class="form-label">Tema</label>
+            <select class="form-select" name="ID_Item" id="ID_Item">
+                {% for id_item, nome_item in itens %}
+                    <option value="{{ id_item }}" {% if compra['ID_Item'] == id_item %}selected{% endif %}>
+                        {{ nome_item }} (ID {{ id_item }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <label for="ID_Jogador" class="form-label">Jogador</label>
+        <select class="form-select" name="ID_Jogador" id="ID_Jogador">
+            {% for id_jogador, nome_jogador in jogadores %}
+                <option value="{{ id_jogador }}" {% if compra['ID_Jogador'] == id_jogador %}selected{% endif %}>
+                    {{ nome_jogador }} (ID {{ id_jogador }})
+                </option>
+            {% endfor %}
+        </select>
         <button type="submit" class="btn btn-primary">Atualizar</button>
-        <a href="/listar_jogadores" class="btn btn-secondary">Cancelar</a>
+        <a href="/listar_compras" class="btn btn-secondary">Cancelar</a>
     </form>
 </body>
 </html>

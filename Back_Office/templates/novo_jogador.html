@@ -12,9 +12,9 @@
         <div class="mb-3"><label>Email:</label><input type="email" name="Email" class="form-control" required></div>
         <div class="mb-3"><label>Senha:</label><input type="password" name="Senha" class="form-control" required></div>
         <div class="mb-3">
-            <label for="Id_Skin" class="form-label">Skin (ID):</label>
+            <label for="Id_Skin" class="form-label">Tema:</label>
             <select class="form-select" id="Id_Skin" name="Id_Skin">
-                <option value="">-- Selecione uma skin --</option>
+                <option value="">-- Selecione um tema --</option>
                 {% for skin in skins %}
                     <option value="{{ skin[0] }}">{{ skin[0] }} - {{ skin[1] }}</option>
                 {% endfor %}

@@ -12,10 +12,12 @@
         <div class="mb-3"><label>Email:</label><input type="email" name="Email" class="form-control" value="{{ jogador.Email }}" required></div>
         <div class="mb-3"><label>Senha:</label><input type="password" name="Senha" class="form-control" value="{{ jogador.Senha }}" required></div>
         <div class="mb-3">
-            <label for="Id_Skin" class="form-label">Skin</label>
+            <label for="Id_Skin" class="form-label">Tema</label>
             <select class="form-select" name="Id_Skin" id="Id_Skin">
                 {% for id_skin, nome_skin in skins %}
-                    <option value="{{ id_skin }}" {% if loop.first %}selected{% endif %}>{{ nome_skin }} (ID {{ id_skin }})</option>
+                    <option value="{{ id_skin }}" {% if jogador['Id_Skin'] == id_skin %}selected{% endif %}>
+                        {{ nome_skin }} (ID {{ id_skin }})
+                    </option>
                 {% endfor %}
             </select>
         </div>

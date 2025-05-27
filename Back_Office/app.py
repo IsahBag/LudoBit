@@ -372,7 +372,6 @@ def novo_jogador():
     conn.close()
     return render_template('novo_jogador.html', skins=skins)
 
-
 # Rota para editar jogador
 @app.route('/editar_jogador/<int:id>', methods=['GET', 'POST'])
 def editar_jogador(id):
@@ -493,16 +492,30 @@ def listar_compras():
 # Rota para criar nova compra
 @app.route('/nova_compra', methods=['GET', 'POST'])
 def nova_compra():
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    # Buscar temas para preencher o dropdown
+    cursor.execute("SELECT ID_Item, Nome FROM Itens")
+    skins = cursor.fetchall()
+
+    # Buscar jogadores para preencher o dropdown
+    cursor.execute("SELECT ID_Jogador, NomeUsuario FROM Jogadores")
+    jogadores = cursor.fetchall()
+
     if request.method == 'POST':
         dados = request.form
-        conn = get_connection()
-        cursor = conn.cursor()
+
+        # Se nenhum ID de skin ou jogadir for selecionado, usa a primeira da lista
+        id_skin = dados.get('ID_Item') or (str(skins[0][0]) if skins else None)
+        id_jogador = dados.get('ID_Jogador') or (str(jogadores[0][0]) if jogadores else None)
+
         cursor.execute("""
             INSERT INTO Compra (ID_Jogador, ID_Item)
             VALUES (%s, %s)
         """, (
-            dados['ID_Jogador'],
-            dados['ID_Item']
+            id_jogador,
+            id_skin
         ))
         conn.commit()
         cursor.execute("SELECT * FROM Compra")
@@ -510,7 +523,7 @@ def nova_compra():
         compras = [dict(zip(colunas, row)) for row in cursor.fetchall()]
         conn.close()
         return render_template('listar_compras.html', compras=compras, mensagem="Compra registrada com sucesso!", tipo="success")
-    return render_template('nova_compra.html')
+    return render_template('nova_compra.html', skins=skins, jogadores=jogadores)
 
 # Rota para editar compra
 @app.route('/editar_compra/<int:id>', methods=['GET', 'POST'])
@@ -534,11 +547,21 @@ def editar_compra(id):
         conn.close()
         return render_template('listar_compras.html', compras=compras, mensagem="Compra atualizada com sucesso!", tipo="success")
     else:
+        # Buscar dados da compra
         cursor.execute("SELECT * FROM Compra WHERE ID_Compra = %s", (id,))
         colunas = [column[0] for column in cursor.description]
         compra = dict(zip(colunas, cursor.fetchone()))
+
+        # Buscar os temas disponíveis
+        cursor.execute("SELECT ID_Item, Nome FROM Itens")
+        itens = cursor.fetchall()
+
+        # Buscar os jogadores disponíveis
+        cursor.execute("SELECT ID_Jogador, NomeUsuario FROM Jogadores")
+        jogadores = cursor.fetchall()
+
         conn.close()
-        return render_template('editar_compra.html', compra=compra)
+        return render_template('editar_compra.html', compra=compra, jogadores=jogadores, itens=itens)
 
 # Rota para excluir compra
 @app.route('/deletar_compra/<int:id>', methods=['POST'])

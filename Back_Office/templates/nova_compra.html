@@ -8,8 +8,24 @@
 <body class="container py-5">
     <h1 class="mb-4">Nova Compra</h1>
     <form method="post">
-        <div class="mb-3"><label>ID do Item:</label><input type="number" name="ID_Item" class="form-control"></div>
-        <div class="mb-3"><label>ID do Jogador:</label><input type="number" name="ID_Jogador" class="form-control"></div>
+        <div class="mb-3">
+            <label for="Id_Skin" class="form-label">Tema:</label>
+            <select class="form-select" id="Id_Skin" name="Id_Skin">
+                <option value="">-- Selecione um tema --</option>
+                {% for skin in skins %}
+                    <option value="{{ skin[0] }}">{{ skin[0] }} - {{ skin[1] }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="mb-3">
+            <label for="Id_Jogador" class="form-label">Jogador:</label>
+            <select class="form-select" id="Id_Jogador" name="Id_Jogador">
+                <option value="">-- Selecione um jogador --</option>
+                {% for jogador in jogadores %}
+                    <option value="{{ jogador[0] }}">{{ jogador[0] }} - {{ jogador[1] }}</option>
+                {% endfor %}
+            </select>
+        </div>
         <button type="submit" class="btn btn-success">Salvar</button>
         <a href="/listar_compras" class="btn btn-secondary">Cancelar</a>
     </form>
