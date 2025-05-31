@@ -147,7 +147,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 2635964557
+  GlobalObjectIdHash: 3299436329
   InScenePlacedSourceGlobalObjectIdHash: 3628882606
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
@@ -303,7 +303,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 2635964557
+  GlobalObjectIdHash: 2301959370
   InScenePlacedSourceGlobalObjectIdHash: 3628882606
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
@@ -459,7 +459,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 2635964557
+  GlobalObjectIdHash: 2332141361
   InScenePlacedSourceGlobalObjectIdHash: 3628882606
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
@@ -517,7 +517,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 2635964557
+  GlobalObjectIdHash: 1741138702
   InScenePlacedSourceGlobalObjectIdHash: 3628882606
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
@@ -538,7 +538,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3250fc18fa6db684cbff77da7f19f6de, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  path: []
+  pathPrefab: {fileID: 1465081314749234953, guid: 31cd8c7641724b6499eb0179e8fc52ad, type: 3}
 --- !u!1 &6532860664539564001
 GameObject:
   m_ObjectHideFlags: 0
@@ -686,7 +686,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 2635964557
+  GlobalObjectIdHash: 3729825811
   InScenePlacedSourceGlobalObjectIdHash: 3628882606
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1

@@ -43,23 +43,15 @@ public class DiceController : NetworkBehaviour
 
         LoadAndConfigureFaces(); // Chamado para todos os clientes
         UpdateActiveFace(6); // Exibir a face 6 inicialmente
-        //UpdateVisibility(); // Removido: a visibilidade é controlada por UpdateActiveFace
 
-        ownerClientId.OnValueChanged += OnOwnerClientIdChanged;
         currentValue.OnValueChanged += OnDiceValueChanged;
         isRolling.OnValueChanged += OnRollingStateChanged;
     }
 
     public override void OnNetworkDespawn()
     {
-        ownerClientId.OnValueChanged -= OnOwnerClientIdChanged;
         currentValue.OnValueChanged -= OnDiceValueChanged;
         isRolling.OnValueChanged -= OnRollingStateChanged;
-    }
-
-    private void OnOwnerClientIdChanged(ulong previousValue, ulong newValue)
-    {
-        //UpdateVisibility(); // Removido: a visibilidade é controlada por UpdateActiveFace
     }
 
     private void OnDiceValueChanged(int previousValue, int newValue)
@@ -73,19 +65,6 @@ public class DiceController : NetworkBehaviour
         {
             StartCoroutine(RollAnimationCoroutine());
         }
-    }
-
-    private void UpdateVisibility()
-    {
-        // REMOVIDO: Este método não é mais necessário, pois a visibilidade das faces é controlada por UpdateActiveFace.
-        // bool shouldBeVisible = NetworkManager.Singleton.LocalClientId == ownerClientId.Value;
-        // foreach (var renderer in faceRenderers)
-        // {
-        //     if (renderer != null)
-        //     {
-        //         renderer.enabled = shouldBeVisible;
-        //     }
-        // }
     }
 
     private void LoadAndConfigureFaces()
@@ -113,20 +92,29 @@ public class DiceController : NetworkBehaviour
         if (!IsOwner) return;
         if (LudoGameManager.Instance.GetCurrentPlayerTurnId() != OwnerClientId) return;
         HandleHoverAndClick();
+        if (Input.GetMouseButtonDown(0))
+        {
+            DetectClickedObject2D();
+        }
+    }
+    void DetectClickedObject2D()
+    {
+        Vector2 mousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+        Debug.Log(mousePosition);
     }
 
     private void HandleHoverAndClick()
+{
+    Vector2 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+    bool isHovering = diceCollider.OverlapPoint(mousePos);
+
+    transform.localScale = isHovering ? originalScale * hoverScaleFactor : originalScale;
+
+    if (isHovering && Input.GetMouseButtonDown(0) && !isRolling.Value)
     {
-        Vector2 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        bool isHovering = diceCollider.OverlapPoint(mousePos);
-
-        transform.localScale = isHovering ? originalScale * hoverScaleFactor : originalScale;
-
-        if (isHovering && Input.GetMouseButtonDown(0) && !isRolling.Value)
-        {
-            RollDiceServerRpc();
-        }
+        RollDiceServerRpc();
     }
+}
 
     [ServerRpc]
     private void RollDiceServerRpc()
