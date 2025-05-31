@@ -57,7 +57,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 3941602527
+  GlobalObjectIdHash: 2664021667
   InScenePlacedSourceGlobalObjectIdHash: 0
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
@@ -79,8 +79,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   rollAnimationSpeed: 0.1
-  hoverColor: {r: 0.83205354, g: 0.53123885, b: 0.8867924, a: 1}
-  hoverScaleFactor: 1.1
+  hoverColor: {r: 1, g: 1, b: 1, a: 1}
+  hoverScaleFactor: 1.25
   faceRenderers:
   - {fileID: 2697586956951757209}
   - {fileID: 1887741203517822105}

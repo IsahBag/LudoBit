@@ -77,11 +77,19 @@ public class PlayerDataManager : NetworkBehaviour
             }
         }
 
-        PlayerInfo newPlayer = new PlayerInfo()
+        string finalSkin = string.IsNullOrEmpty(skin) ? "Standard" : skin; // Usar a skin fornecida ou "Standard" se estiver vazia
+
+        // Adicionada a lógica para definir a skin do player 1 como "HarryPotter"
+        //if (clientId == 1)
+        //{
+            //finalSkin = "HarryPotter";
+        //}
+
+        PlayerInfo newPlayer = new PlayerInfo
         {
             clientId = clientId,
             color = color,
-            skin = string.IsNullOrEmpty(skin) ? "Standard" : skin
+            skin = finalSkin
         };
 
         allPlayers[clientId] = newPlayer;

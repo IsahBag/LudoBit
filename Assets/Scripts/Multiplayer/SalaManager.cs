@@ -14,7 +14,7 @@ public class SalaManager : NetworkBehaviour
     [Header("Botão Jogar")]
     public Button botaoJogar;
 
-    private void Start()
+    private void Awake()
     {
         // Configura os listeners dos botões
         botaoVermelho.onClick.AddListener(() => RegistrarCor(PlayerDataManager.PlayerColor.red));
@@ -24,6 +24,11 @@ public class SalaManager : NetworkBehaviour
         
         botaoJogar.onClick.AddListener(ValidarEJogar);
 
+        
+    }
+
+    public override void OnNetworkSpawn()
+    {
         // Mostra "Jogar" apenas para o HOST
         botaoJogar.gameObject.SetActive(IsServer);
     }
@@ -35,7 +40,7 @@ public class SalaManager : NetworkBehaviour
 
         string skin = "Standard"; // Pode ser customizado posteriormente
         PlayerDataManager.Instance.RequestPlayerRegistration(cor, skin);
-        
+
         Debug.Log($"<color=cyan>[UI]</color> Registrando cor: {cor}");
     }
 
@@ -45,11 +50,13 @@ public class SalaManager : NetworkBehaviour
         if (!IsServer) return;
 
         var players = PlayerDataManager.Instance.GetAllPlayers();
+        string errorMessage = "";
 
         // Validação
         if (players.Count < 2 || players.Count > 4)
         {
-            Debug.LogError("[SERVER] Número de jogadores inválido (mín: 2, máx: 4)");
+            errorMessage = "Número de jogadores inválido (mín: 2, máx: 4).";
+            Debug.LogError($" {errorMessage}");
             return;
         }
 
@@ -57,14 +64,15 @@ public class SalaManager : NetworkBehaviour
         {
             if (player.color == PlayerDataManager.PlayerColor.None)
             {
-                Debug.LogError($"[SERVER] Jogador {player.clientId} não escolheu cor!");
+                errorMessage = $"Jogador {player.clientId} não escolheu cor!";
+                Debug.LogError($" {errorMessage}");
                 return;
             }
         }
 
-        // Carrega a cena "Ludo.unity" para todos os jogadores
+        // Se todas as validações passarem
         NetworkManager.Singleton.SceneManager.LoadScene("Ludo", LoadSceneMode.Single);
-        Debug.Log("<color=green>[SERVER]</color> Iniciando jogo na cena Ludo...");
+        Debug.Log("<color=green></color> Iniciando jogo na cena Ludo...");
     }
 
     // Atualiza UI com cores disponíveis

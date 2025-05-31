@@ -9,6 +9,7 @@ public class PlayerSpawner : NetworkBehaviour
     [SerializeField] private NetworkObject greenPlayerPrefab;
     [SerializeField] private NetworkObject yellowPlayerPrefab;
     [SerializeField] private NetworkObject dicePrefab;
+    [SerializeField] private GameObject boardPrefab;
 
     public override void OnNetworkSpawn()
     {
@@ -28,7 +29,7 @@ public class PlayerSpawner : NetworkBehaviour
         }
 
         // Itera sobre os jogadores registrados
-        foreach (var player  in PlayerDataManager.Instance.GetAllPlayers())
+        foreach (var player in PlayerDataManager.Instance.GetAllPlayers())
         {
             NetworkObject playerPrefab = GetPrefabByColor(player.Value.color);
 
@@ -43,7 +44,7 @@ public class PlayerSpawner : NetworkBehaviour
     {
         // 1. Spawn do jogador
         NetworkObject playerInstance = Instantiate(playerPrefab);
-        Debug.Log("ClientId: " + clientId);
+        Debug.Log($"[PlayerSpawner] Spawning player {playerInstance.name} (NetworkId: {playerInstance.NetworkObjectId}) for client {clientId}");
         playerInstance.SpawnWithOwnership(clientId);
 
         // 2. Spawn do dado (apenas se for o prefab novo)
@@ -54,12 +55,12 @@ public class PlayerSpawner : NetworkBehaviour
                 playerInstance.transform.position + Vector3.right * 2f,
                 Quaternion.identity
             );
-            
+
             diceInstance.SpawnWithOwnership(clientId);
-            
+
             // DEBUG
-            Debug.Log($"Dado spawnado para cliente {clientId}. " + 
-         $"Tipo: {(diceInstance.GetComponentInChildren<SpriteRenderer>() != null ? "NOVO" : "ANTIGO")}");
+            Debug.Log($"[PlayerSpawner] Dado spawnado (NetworkId: {diceInstance.NetworkObjectId}) para cliente {clientId}. " +
+                      $"Tipo: {(diceInstance.GetComponentInChildren<SpriteRenderer>() != null ? "NOVO" : "ANTIGO")}");
         }
         else
         {
