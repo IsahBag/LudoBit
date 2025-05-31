@@ -18,7 +18,7 @@ public class DiceController : NetworkBehaviour
 
     private NetworkVariable<int> currentValue = new NetworkVariable<int>(1);
     private NetworkVariable<bool> isRolling = new NetworkVariable<bool>(false);
-    private NetworkVariable<ulong> ownerClientId = new NetworkVariable<ulong>();
+    // private NetworkVariable<ulong> ownerClientId = new NetworkVariable<ulong>(); // This seems unused if OwnerClientId property is used
 
     private Collider2D diceCollider;
     private Vector3 originalScale;
@@ -37,12 +37,11 @@ public class DiceController : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
-        Debug.Log($"[DiceController] OnNetworkSpawn called for {gameObject.name} (NetworkId: {NetworkObjectId}) on client {NetworkManager.Singleton.LocalClientId}. IsOwner: {IsOwner}, IsServer: {IsServer}, OwnerClientId: {OwnerClientId}");
-
+        Debug.Log($"[DiceController] OnNetworkSpawn for {gameObject.name} (ID: {NetworkObjectId}) IsOwner: {IsOwner}, OwnerClientId: {OwnerClientId}");
         diceCollider.enabled = IsOwner;
 
-        LoadAndConfigureFaces(); // Chamado para todos os clientes
-        UpdateActiveFace(6); // Exibir a face 6 inicialmente
+        LoadAndConfigureFaces();
+        UpdateActiveFace(6); // Show face 6 initially
 
         currentValue.OnValueChanged += OnDiceValueChanged;
         isRolling.OnValueChanged += OnRollingStateChanged;
@@ -56,14 +55,16 @@ public class DiceController : NetworkBehaviour
 
     private void OnDiceValueChanged(int previousValue, int newValue)
     {
-        UpdateActiveFace(newValue);
+        UpdateActiveFace(newValue); // Update visual to the final dice value
     }
 
     private void OnRollingStateChanged(bool previousValue, bool newValue)
     {
-        if (newValue)
+        // When isRolling becomes true, clients (and server as client) start visual animation.
+        // The server separately controls the actual roll logic and duration.
+        if (newValue && IsClient) // newValue is true, meaning rolling has started
         {
-            StartCoroutine(RollAnimationCoroutine());
+            StartCoroutine(RollAnimationCoroutine_VisualOnly());
         }
     }
 
@@ -71,6 +72,7 @@ public class DiceController : NetworkBehaviour
     {
         if (!IsSpawned) return;
 
+        // Uses the NetworkObject's OwnerClientId to fetch skin info
         string skinName = PlayerDataManager.Instance?.GetPlayerInfo(OwnerClientId).skin ?? "Standard";
         for (int i = 0; i < faceRenderers.Count; i++)
         {
@@ -82,7 +84,7 @@ public class DiceController : NetworkBehaviour
             }
             else
             {
-                Debug.LogWarning($"SpriteRenderer da face {i + 1} é nulo no DiceController de {gameObject.name}. Verifique o prefab.");
+                Debug.LogWarning($"SpriteRenderer da face {i + 1} é nulo no DiceController de {gameObject.name}.");
             }
         }
     }
@@ -90,13 +92,24 @@ public class DiceController : NetworkBehaviour
     private void Update()
     {
         if (!IsOwner) return;
-        if (LudoGameManager.Instance.GetCurrentPlayerTurnId() != OwnerClientId) return;
+
+        // Check if it's this player's turn AND they are not supposed to be moving a pawn
+        if (LudoGameManager.Instance == null ||
+            LudoGameManager.Instance.GetCurrentPlayerTurnId() != OwnerClientId ||
+            LudoGameManager.Instance.needsToMovePawn.Value) // Player needs to act on a previous roll
+        {
+            return;
+        }
+
         HandleHoverAndClick();
+
+        // The DetectClickedObject2D logic seems for general debug, keeping it as is.
         if (Input.GetMouseButtonDown(0))
         {
             DetectClickedObject2D();
         }
     }
+
     void DetectClickedObject2D()
     {
         Vector2 mousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
@@ -104,53 +117,60 @@ public class DiceController : NetworkBehaviour
     }
 
     private void HandleHoverAndClick()
-{
-    Vector2 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-    bool isHovering = diceCollider.OverlapPoint(mousePos);
-
-    transform.localScale = isHovering ? originalScale * hoverScaleFactor : originalScale;
-
-    if (isHovering && Input.GetMouseButtonDown(0) && !isRolling.Value)
     {
-        RollDiceServerRpc();
+        Vector2 mousePos = Camera.main.ScreenToWorldPoint(Input.mousePosition);
+        bool isHovering = diceCollider.OverlapPoint(mousePos);
+        transform.localScale = isHovering ? originalScale * hoverScaleFactor : originalScale;
+
+        if (isHovering && Input.GetMouseButtonDown(0) && !isRolling.Value)
+        {
+            RollDiceServerRpc();
+        }
     }
-}
 
     [ServerRpc]
     private void RollDiceServerRpc()
     {
         if (isRolling.Value) return;
-
-        isRolling.Value = true;
-        StartRollAnimationClientRpc();
-        StartCoroutine(RollAnimationCoroutine());
+        isRolling.Value = true; // This will trigger OnRollingStateChanged on all clients to start visual animation
+        StartCoroutine(RollAnimationCoroutine_ServerLogic()); // Server starts its own logic coroutine
     }
 
-    [ClientRpc]
-    private void StartRollAnimationClientRpc()
+    // Coroutine for visual animation on clients (and server acting as client)
+    private IEnumerator RollAnimationCoroutine_VisualOnly()
     {
-        StartCoroutine(RollAnimationCoroutine()); // Chamado em todos os clientes, incluindo o servidor
-    }
-
-    private IEnumerator RollAnimationCoroutine()
-    {
-        float duration = 1.5f;
+        float visualDuration = 1.5f; // Can be same as server or slightly different
         float elapsed = 0f;
-
-        while (elapsed < duration)
+        Debug.Log($"[DiceController {NetworkObjectId}] Client visual animation started.");
+        while (isRolling.Value && elapsed < visualDuration) // Stop if server finishes roll early
         {
             int randomFace = UnityEngine.Random.Range(0, 6);
-            UpdateActiveFace(randomFace + 1); // Chamada local
+            UpdateActiveFace(randomFace + 1);
             yield return new WaitForSeconds(rollAnimationSpeed);
             elapsed += rollAnimationSpeed;
         }
+        Debug.Log($"[DiceController {NetworkObjectId}] Client visual animation ended. Waiting for final value.");
+        // The final face will be set by currentValue.OnValueChanged
+    }
 
-        if (IsServer)
-        {
-            currentValue.Value = UnityEngine.Random.Range(1, 7);
-            isRolling.Value = false;
-        }
-        LudoGameManager.Instance.SetNextTurn();
+    // Coroutine for server-side dice roll logic
+    private IEnumerator RollAnimationCoroutine_ServerLogic()
+    {
+        float duration = 1.5f;
+        //float elapsed = 0f;
+
+        // Optional: If you want the server to also show quick face changes during its logic phase
+        // (independent of what clients see via RollAnimationCoroutine_VisualOnly)
+        // you can add a visual loop here too. For simplicity, we assume server focuses on logic.
+        // For now, just wait for the duration.
+        yield return new WaitForSeconds(duration);
+
+        // This block only executes on the server
+        currentValue.Value = UnityEngine.Random.Range(1, 7);
+        // IMPORTANT: Call LGM to process result BEFORE setting isRolling to false,
+        // so LGM knows the roll value that corresponds to this "action phase".
+        LudoGameManager.Instance.ProcessDiceRollResult(currentValue.Value);
+        isRolling.Value = false; // This will stop client animations & update dice via OnValueChanged.
     }
 
     private void UpdateActiveFace(int faceIndex)
@@ -158,12 +178,10 @@ public class DiceController : NetworkBehaviour
         for (int i = 0; i < faceRenderers.Count; i++)
         {
             if (faceRenderers[i] == null) continue;
-
             bool isActive = (i == faceIndex - 1);
             faceRenderers[i].gameObject.SetActive(isActive);
+            faceRenderers[i].color = originalColors[i]; // Reset color
 
-            // A lógica de hover deve ser aplicada apenas quando o mouse está sobre o dado, não durante a animação
-            faceRenderers[i].color = originalColors[i]; // Resetar a cor para a original
             if (isActive && IsOwner && !isRolling.Value && diceCollider.OverlapPoint(Camera.main.ScreenToWorldPoint(Input.mousePosition)))
             {
                 faceRenderers[i].color = hoverColor;
@@ -177,10 +195,10 @@ public class DiceController : NetworkBehaviour
         if (faceRenderers == null || faceRenderers.Count != 6)
         {
             faceRenderers = new List<SpriteRenderer>();
-            faceRenderers.AddRange(GetComponentsInChildren<SpriteRenderer>().Skip(1)); // Pula o primeiro (o próprio dado)
+            faceRenderers.AddRange(GetComponentsInChildren<SpriteRenderer>().Skip(1));
             if (faceRenderers.Count != 6)
             {
-                Debug.LogWarning("A lista 'faceRenderers' não tem 6 elementos após OnValidate. Configure os SpriteRenderers no Inspector ou verifique a hierarquia do prefab!", gameObject);
+                Debug.LogWarning("A lista 'faceRenderers' não tem 6 elementos. Configure no Inspector!", gameObject);
             }
         }
         if (originalColors == null || originalColors.Length != 6)

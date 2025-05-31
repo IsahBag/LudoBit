@@ -253,6 +253,10 @@ MonoBehaviour:
     m_InternalValue: 0
   currentPlayerTurnColor:
     m_InternalValue: 0
+  lastDiceRollResult:
+    m_InternalValue: 0
+  needsToMovePawn:
+    m_InternalValue: 0
 --- !u!4 &192110678
 Transform:
   m_ObjectHideFlags: 0
@@ -439,8 +443,11 @@ MonoBehaviour:
   redPlayerPrefab: {fileID: 6115029397902744461, guid: 505a503f61160054ca7189e48f53ea80, type: 3}
   greenPlayerPrefab: {fileID: 2914527316855567459, guid: 3e472e8655bf8164791029d26673a964, type: 3}
   yellowPlayerPrefab: {fileID: 710157072571779133, guid: 5b15d681cabdfd54c88292e6d906c4fa, type: 3}
+  bluePawnPrefab: {fileID: 297539003941068018, guid: f56564aed7cec624ea692f1e8e18e226, type: 3}
+  redPawnPrefab: {fileID: 7056706550963640011, guid: 40dcee3e24cf3494295a3014570555a1, type: 3}
+  greenPawnPrefab: {fileID: 4781469858321102061, guid: 32217f534e8267e49a801e4096fec676, type: 3}
+  yellowPawnPrefab: {fileID: 188862271886690099, guid: 805c31af7915c684abb7d1540b19d4a4, type: 3}
   dicePrefab: {fileID: 7532866634124876596, guid: daab2812b451d5d46b425d6d19a25bbe, type: 3}
-  boardPrefab: {fileID: 0}
 --- !u!4 &1113397820
 Transform:
   m_ObjectHideFlags: 0
