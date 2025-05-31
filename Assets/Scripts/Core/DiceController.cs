@@ -111,6 +111,7 @@ public class DiceController : NetworkBehaviour
     private void Update()
     {
         if (!IsOwner) return;
+        if (LudoGameManager.Instance.GetCurrentPlayerTurnId() != OwnerClientId) return;
         HandleHoverAndClick();
     }
 
@@ -161,6 +162,7 @@ public class DiceController : NetworkBehaviour
             currentValue.Value = UnityEngine.Random.Range(1, 7);
             isRolling.Value = false;
         }
+        LudoGameManager.Instance.SetNextTurn();
     }
 
     private void UpdateActiveFace(int faceIndex)
