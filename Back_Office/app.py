@@ -14,7 +14,7 @@ app = Flask(__name__)
 #load_dotenv()
 
 # ----------- CONFIGURAÇÕES ----------- #
-app.secret_key = 'chave_super_secreta_segura'
+#app.secret_key = 'chave_super_secreta_segura'
 
 IMGUR_CLIENT_ID = os.environ.get("IMGUR_CLIENT_ID")
 
@@ -52,7 +52,7 @@ def get_connection():
     )
 
 # ----------- ROTA DE LOGIN/LOGOUT ----------- #
-@app.route('/login', methods=['GET', 'POST'])
+'''@app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
         email = request.form['email']
@@ -99,11 +99,11 @@ def admin_required(f):
             flash("Acesso restrito a administradores.", "danger")
             return redirect(url_for('login'))
         return f(*args, **kwargs)
-    return decorated_function
+    return decorated_function'''
 
 # ----------- ROTAS PARA HOMEPAGE ----------- #
 @app.route('/')
-@admin_required
+#@admin_required
 def home():
     return render_template('index.html')
 
@@ -111,7 +111,7 @@ def home():
 
 # Rota para listar temas
 @app.route('/listar_temas')
-@admin_required
+#@admin_required
 def listar_temas():
     conn = get_connection()
     cursor = conn.cursor()
@@ -123,7 +123,7 @@ def listar_temas():
 
 # Rota para criar temas
 @app.route('/novo_tema', methods=['GET', 'POST'])
-@admin_required
+#@admin_required
 def novo_tema():
     if request.method == 'POST':
         dados = request.form
@@ -187,7 +187,7 @@ def novo_tema():
 
 # Rota para editar tema
 @app.route('/editar_tema/<int:id>', methods=['GET', 'POST'])
-@admin_required
+#@admin_required
 def editar_tema(id):
     conn   = get_connection()
     cursor = conn.cursor()
@@ -258,7 +258,7 @@ def editar_tema(id):
     
 # Rota para excluir tema
 @app.route('/deletar_tema/<int:id>', methods=['POST'])
-@admin_required
+#@admin_required
 def deletar_tema(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -353,7 +353,7 @@ def deletar_tema(id):
 
 # Confirmar exclusão do item
 @app.route('/confirmar_delete_tema/<int:id>')
-@admin_required
+#@admin_required
 def confirmar_delete_tema(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -371,7 +371,7 @@ def confirmar_delete_tema(id):
 
 # Rota para listar jogadores
 @app.route('/listar_jogadores')
-@admin_required
+#@admin_required
 def listar_jogadores():
     mensagem = request.args.get('mensagem')
     tipo = request.args.get('tipo')
@@ -400,7 +400,7 @@ def listar_jogadores():
 
 # Rota para criar novo jogador
 @app.route('/novo_jogador', methods=['GET', 'POST'])
-@admin_required
+#@admin_required
 def novo_jogador():
     conn = get_connection()
     cursor = conn.cursor()
@@ -442,7 +442,7 @@ def novo_jogador():
 
 # Rota para editar jogador
 @app.route('/editar_jogador/<int:id>', methods=['GET', 'POST'])
-@admin_required
+#@admin_required
 def editar_jogador(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -482,7 +482,7 @@ def editar_jogador(id):
 
 # Rota para excluir jogador
 @app.route('/deletar_jogador/<int:id>', methods=['POST'])
-@admin_required
+#@admin_required
 def deletar_jogador(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -533,7 +533,7 @@ def deletar_jogador(id):
 
 # Confirmação da exclusão do jogador
 @app.route('/confirmar_delete_jogador/<int:id>')
-@admin_required
+#@admin_required
 def confirmar_delete_jogador(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -551,7 +551,7 @@ def confirmar_delete_jogador(id):
 
 # Rota para listar compras
 @app.route('/listar_compras')
-@admin_required
+#@admin_required
 def listar_compras():
     conn = get_connection()
     cursor = conn.cursor()
@@ -563,7 +563,7 @@ def listar_compras():
 
 # Rota para criar nova compra
 @app.route('/nova_compra', methods=['GET', 'POST'])
-@admin_required
+#@admin_required
 def nova_compra():
     conn = get_connection()
     cursor = conn.cursor()
@@ -600,7 +600,7 @@ def nova_compra():
 
 # Rota para editar compra
 @app.route('/editar_compra/<int:id>', methods=['GET', 'POST'])
-@admin_required
+#@admin_required
 def editar_compra(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -639,7 +639,7 @@ def editar_compra(id):
 
 # Rota para excluir compra
 @app.route('/deletar_compra/<int:id>', methods=['POST'])
-@admin_required
+#@admin_required
 def deletar_compra(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -653,7 +653,7 @@ def deletar_compra(id):
 
 # Confirmação da exclusão da compra
 @app.route('/confirmar_delete_compra/<int:id>')
-@admin_required
+#@admin_required
 def confirmar_delete_compra(id):
     conn = get_connection()
     cursor = conn.cursor()
@@ -672,7 +672,7 @@ def confirmar_delete_compra(id):
 
 # Rota para listar partidas
 '''@app.route('/listar_partidas')
-@admin_required
+#@admin_required
 def listar_partidas():
     conn = get_connection()
     cursor = conn.cursor()
@@ -684,7 +684,7 @@ def listar_partidas():
 
 # Rota para listar histórico
 @app.route('/listar_historico')
-@admin_required
+#@admin_required
 def listar_historico():
     conn = get_connection()
     cursor = conn.cursor()
