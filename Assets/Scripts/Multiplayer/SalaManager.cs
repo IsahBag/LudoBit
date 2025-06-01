@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using Unity.Netcode;
 using UnityEngine.SceneManagement;
+using System.Collections.Generic;
 
 public class SalaManager : NetworkBehaviour
 {
@@ -13,6 +14,16 @@ public class SalaManager : NetworkBehaviour
     
     [Header("Botão Jogar")]
     public Button botaoJogar;
+    
+    [Header("Seleção de Skin")]
+    public Image skinThumbnailImage; // Imagem para mostrar a miniatura da skin
+    public Button botaoSkinAnterior;
+    public Button botaoSkinProxima;
+    
+    // Lista de nomes das skins disponíveis (correspondem aos nomes das pastas em Resources/Skins)
+    private List<string> availableSkinNames = new List<string> { "Standard", "HarryPotter", "StarWars" };
+    private int currentSkinIndex = 0;
+    private string selectedSkinName;
 
     private void Awake()
     {
@@ -21,10 +32,25 @@ public class SalaManager : NetworkBehaviour
         botaoAzul.onClick.AddListener(() => RegistrarCor(PlayerDataManager.PlayerColor.blue));
         botaoVerde.onClick.AddListener(() => RegistrarCor(PlayerDataManager.PlayerColor.green));
         botaoAmarelo.onClick.AddListener(() => RegistrarCor(PlayerDataManager.PlayerColor.yellow));
-        
+
         botaoJogar.onClick.AddListener(ValidarEJogar);
 
-        
+        // Configura os listeners dos botões do carrossel de skins
+        if (botaoSkinAnterior != null)
+            botaoSkinAnterior.onClick.AddListener(SelecionarSkinAnterior);
+        if (botaoSkinProxima != null)
+            botaoSkinProxima.onClick.AddListener(SelecionarSkinProxima);
+
+        // Inicializa a seleção de skin
+        if (availableSkinNames.Count > 0)
+        {
+            AtualizarDisplaySkin();
+        }
+        else
+        {
+            Debug.LogError("[SalaManager] Nenhuma skin configurada na lista availableSkinNames!");
+            if (skinThumbnailImage != null) skinThumbnailImage.gameObject.SetActive(false); // Opcional: esconder se não há skins
+        }
     }
 
     public override void OnNetworkSpawn()
@@ -33,15 +59,61 @@ public class SalaManager : NetworkBehaviour
         botaoJogar.gameObject.SetActive(IsServer);
     }
 
+    private void SelecionarSkinAnterior()
+    {
+        if (availableSkinNames.Count == 0) return;
+        currentSkinIndex--;
+        if (currentSkinIndex < 0)
+        {
+            currentSkinIndex = availableSkinNames.Count - 1;
+        }
+        AtualizarDisplaySkin();
+    }
+
+    private void SelecionarSkinProxima()
+    {
+        if (availableSkinNames.Count == 0) return;
+        currentSkinIndex++;
+        if (currentSkinIndex >= availableSkinNames.Count)
+        {
+            currentSkinIndex = 0;
+        }
+        AtualizarDisplaySkin();
+    }
+
+    private void AtualizarDisplaySkin()
+    {
+        if (availableSkinNames.Count == 0 || currentSkinIndex < 0 || currentSkinIndex >= availableSkinNames.Count)
+        {
+            Debug.LogError("[SalaManager] Índice de skin inválido ou lista de skins vazia.");
+            if (skinThumbnailImage != null) skinThumbnailImage.sprite = null; // Limpa a imagem
+            selectedSkinName = "Standard"; // Fallback para Standard se algo der errado
+            return;
+        }
+
+        selectedSkinName = availableSkinNames[currentSkinIndex];
+        Debug.Log($"<color=magenta>[UI]</color> Skin selecionada: {selectedSkinName}");
+
+        if (skinThumbnailImage != null)
+        {
+            skinThumbnailImage.sprite = SkinManager.LoadSkinThumbnail(selectedSkinName);
+            if (skinThumbnailImage.sprite == null)
+            {
+                Debug.LogWarning($"<color=yellow>[UI]</color> Miniatura para a skin '{selectedSkinName}' não pôde ser carregada. Verifique o caminho e o nome do arquivo.");
+                // Poderia definir um sprite padrão aqui se a miniatura não for encontrada
+            }
+        }
+    }
+
     // Chamado quando um botão de cor é clicado
     private void RegistrarCor(PlayerDataManager.PlayerColor cor)
     {
         if (!IsClient) return;
 
-        string skin = "Standard"; // Pode ser customizado posteriormente
-        PlayerDataManager.Instance.RequestPlayerRegistration(cor, skin);
+        string skinParaRegistrar = string.IsNullOrEmpty(selectedSkinName) ? "Standard" : selectedSkinName;
+        PlayerDataManager.Instance.RequestPlayerRegistration(cor, skinParaRegistrar);
 
-        Debug.Log($"<color=cyan>[UI]</color> Registrando cor: {cor}");
+        Debug.Log($"<color=cyan>[UI]</color> Registrando cor: {cor} com skin: {skinParaRegistrar}");
     }
 
     // Chamado quando "Jogar" é pressionado
