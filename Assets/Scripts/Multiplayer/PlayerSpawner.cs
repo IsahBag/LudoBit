@@ -81,8 +81,8 @@ public class PlayerSpawner : NetworkBehaviour
         PlayerController pcScript = playerControllerInstance.GetComponent<PlayerController>();
         if (pcScript == null)
         {
-             Debug.LogError($"[PlayerSpawner] PlayerController '{playerControllerInstance.name}' não possui o script PlayerController.cs!");
-             return;
+            Debug.LogError($"[PlayerSpawner] PlayerController '{playerControllerInstance.name}' não possui o script PlayerController.cs!");
+            return;
         }
 
 
@@ -98,7 +98,7 @@ public class PlayerSpawner : NetworkBehaviour
                 NetworkObject pawnInstance = Instantiate(pawnToSpawnPrefab, spawnPosition, Quaternion.identity);
 
                 // Peões são spawnados com propriedade do cliente, e destruídos com o pai (PlayerController)
-                pawnInstance.SpawnWithOwnership(clientId, false); 
+                pawnInstance.SpawnWithOwnership(clientId, false);
 
                 if (pawnInstance.IsSpawned)
                 {
@@ -106,7 +106,7 @@ public class PlayerSpawner : NetworkBehaviour
                     if (pawnScript != null)
                     {
                         // Inicializa o estado do peão no servidor
-                        pawnScript.InitializePawnColor(playerColor);
+                        pawnScript.InitializePawn(playerColor);
                         pawnScript.State.Value = Pawn.PawnState.InBase;
                         pawnScript.CurrentPathIndex.Value = -1;
                         // Poderia também definir o parentesco na hierarquia do servidor para organização, se desejado
