@@ -16,12 +16,12 @@ public class PlayerController : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
+        Debug.Log($"[PlayerController {OwnerClientId}] OnNetworkSpawn. IsOwner: {IsOwner}, IsServer: {IsServer}, IsClient: {IsClient}. Cor: {GetPlayerColor()}, Skin: {currentSkin}");
+        InstantiatePath();
+
         if (IsOwner)
         {
             Debug.Log($"[PlayerController {OwnerClientId}] Spawned. Cor: {GetPlayerColor()}, Skin: {currentSkin}");
-            InstantiatePath();
-            // A inicialização/registro dos peões agora acontece via RegisterSpawnedPawnsClientRpc
-            // A aplicação da skin também será tratada lá ou após.
         }
     }
 
@@ -32,7 +32,7 @@ public class PlayerController : NetworkBehaviour
         if (!IsOwner) return; // Garante que só o cliente dono processe isso
 
         Debug.Log($"[PlayerController {OwnerClientId}] Recebido ClientRpc RegisterSpawnedPawnsClientRpc com {pawnNetIds.Length} IDs de peões.");
-        myPawns.Clear(); 
+        myPawns.Clear();
 
         foreach (ulong pawnId in pawnNetIds)
         {
@@ -58,7 +58,7 @@ public class PlayerController : NetworkBehaviour
                 Debug.LogError($"[PlayerController {OwnerClientId}] Falha ao encontrar o NetworkObject do Peão com ID {pawnId} no cliente.");
             }
         }
-        
+
         if (myPawns.Count == 4) // Ou o número esperado de peões
         {
             Debug.Log($"[PlayerController {OwnerClientId}] Todos os {myPawns.Count} peões registrados com sucesso.");
@@ -84,7 +84,7 @@ public class PlayerController : NetworkBehaviour
         SpriteRenderer renderer = pawn.GetComponent<SpriteRenderer>();
         if (renderer != null)
         {
-            string pawnColorString = GetPlayerColor().ToString(); 
+            string pawnColorString = GetPlayerColor().ToString();
             if (pawnColorString == PlayerDataManager.PlayerColor.None.ToString())
             {
                 Debug.LogWarning($"[PlayerController {OwnerClientId}] Tentando aplicar skin mas a cor do jogador é 'None'. Peão: {pawn.name}");
@@ -122,8 +122,8 @@ public class PlayerController : NetworkBehaviour
                 if (!acaoDeMovimentoAnunciada)
                 {
                     int diceResult = LudoGameManager.Instance.lastDiceRollResult.Value;
-                    HandleMyTurnActions(diceResult); 
-                    acaoDeMovimentoAnunciada = true;  
+                    HandleMyTurnActions(diceResult);
+                    acaoDeMovimentoAnunciada = true;
                 }
 
                 if (Input.GetMouseButtonDown(0))
@@ -134,7 +134,7 @@ public class PlayerController : NetworkBehaviour
             else
             {
                 acaoDeMovimentoAnunciada = false;
-                if(selectedPawnForMove != null) 
+                if (selectedPawnForMove != null)
                 {
                     selectedPawnForMove.SetSelected(false);
                     selectedPawnForMove = null;
@@ -151,25 +151,25 @@ public class PlayerController : NetworkBehaviour
     {
         List<Pawn> movablePawns = GetMovablePawns(diceResult);
 
-        foreach (Pawn p in myPawns) 
+        foreach (Pawn p in myPawns)
         {
-             if (p != null) p.SetSelected(false);
+            if (p != null) p.SetSelected(false);
         }
         if (selectedPawnForMove != null)
         {
-            selectedPawnForMove.SetSelected(false); 
+            selectedPawnForMove.SetSelected(false);
             selectedPawnForMove = null;
         }
 
-        if (movablePawns.Count == 0 && myPawns.Count > 0) 
+        if (movablePawns.Count == 0 && myPawns.Count > 0)
         {
             Debug.LogWarning($"[PlayerController {OwnerClientId}] Nenhum peão pode ser movido com o resultado {diceResult}. Passando a vez automaticamente.");
-            RequestNoValidMoveServerRpc(); 
+            RequestNoValidMoveServerRpc();
         }
         else if (movablePawns.Count > 0)
         {
             Debug.Log($"[PlayerController {OwnerClientId}] Minha vez de mover! Dado: {diceResult}. Selecione um peão.");
-            foreach (Pawn p_movable in movablePawns)  
+            foreach (Pawn p_movable in movablePawns)
             {
                 if (p_movable != null) p_movable.SetSelected(true);
             }
@@ -190,7 +190,7 @@ public class PlayerController : NetworkBehaviour
         {
             Pawn clickedPawn = hit.collider.GetComponent<Pawn>();
             List<Pawn> movablePawns = GetMovablePawns(LudoGameManager.Instance.lastDiceRollResult.Value);
-            
+
             if (clickedPawn != null && myPawns.Contains(clickedPawn) && movablePawns.Contains(clickedPawn))
             {
                 if (selectedPawnForMove != null && selectedPawnForMove != clickedPawn)
@@ -203,11 +203,11 @@ public class PlayerController : NetworkBehaviour
 
                 int diceResult = LudoGameManager.Instance.lastDiceRollResult.Value;
                 Debug.Log($"[PlayerController {OwnerClientId}] Peão {selectedPawnForMove.NetworkObjectId} confirmado para ação. Dado: {diceResult}");
-                
+
                 // Desabilita a flag para que HandleMyTurnActions não seja chamado novamente até o próximo needsToMovePawn
-                acaoDeMovimentoAnunciada = false; 
+                acaoDeMovimentoAnunciada = false;
                 // Limpa o destaque de todos os peões, pois uma ação será tomada
-                foreach(Pawn p in myPawns) { if(p != null) p.SetSelected(false); }
+                foreach (Pawn p in myPawns) { if (p != null) p.SetSelected(false); }
 
 
                 if (diceResult == 6 && selectedPawnForMove.State.Value == Pawn.PawnState.InBase)
@@ -221,18 +221,18 @@ public class PlayerController : NetworkBehaviour
                     RequestMovePawnOnBoardServerRpc(selectedPawnForMove.NetworkObjectId, diceResult);
                 }
             }
-            else if(clickedPawn != null && myPawns.Contains(clickedPawn))
+            else if (clickedPawn != null && myPawns.Contains(clickedPawn))
             {
-                 Debug.LogWarning($"[PlayerController {OwnerClientId}] Peão {clickedPawn.NetworkObjectId} clicado, mas não pode ser movido com o dado atual.");
+                Debug.LogWarning($"[PlayerController {OwnerClientId}] Peão {clickedPawn.NetworkObjectId} clicado, mas não pode ser movido com o dado atual.");
             }
         }
     }
-    
+
     private bool IsMoveValidOnBoard(Pawn pawn, int steps)
     {
         if (pawn == null || (pawn.State.Value != Pawn.PawnState.OnBoard && pawn.State.Value != Pawn.PawnState.InHomeStretch))
             return false;
-        const int totalTilesToWin = 60; 
+        const int totalTilesToWin = 60;
         int targetBoardPos = pawn.CurrentPathIndex.Value + steps;
         if (pawn.State.Value == Pawn.PawnState.InHomeStretch)
         {
@@ -244,9 +244,9 @@ public class PlayerController : NetworkBehaviour
     public List<Pawn> GetMovablePawns(int diceResult)
     {
         List<Pawn> movable = new List<Pawn>();
-        if (myPawns.Count == 0 && IsOwner) 
+        if (myPawns.Count == 0 && IsOwner)
         {
-            return movable; 
+            return movable;
         }
 
         foreach (Pawn pawn in myPawns)
@@ -257,7 +257,7 @@ public class PlayerController : NetworkBehaviour
             {
                 movable.Add(pawn);
             }
-            else if ((pawn.State.Value == Pawn.PawnState.OnBoard || pawn.State.Value == Pawn.PawnState.InHomeStretch) && 
+            else if ((pawn.State.Value == Pawn.PawnState.OnBoard || pawn.State.Value == Pawn.PawnState.InHomeStretch) &&
                      IsMoveValidOnBoard(pawn, diceResult))
             {
                 movable.Add(pawn);
@@ -273,8 +273,8 @@ public class PlayerController : NetworkBehaviour
         if (LudoGameManager.Instance.lastDiceRollResult.Value != 6)
         {
             Debug.LogError($"[Server] Jogador {rpcParams.Receive.SenderClientId} tentou mover da base sem tirar 6.");
-            LudoGameManager.Instance.PlayerActionCompleted(); 
-            return; 
+            LudoGameManager.Instance.PlayerActionCompleted();
+            return;
         }
         Pawn pawn = GetPawnFromNetworkId(pawnNetworkId);
         if (pawn != null && pawn.State.Value == Pawn.PawnState.InBase)
@@ -294,15 +294,15 @@ public class PlayerController : NetworkBehaviour
     {
         if (rpcParams.Receive.SenderClientId != OwnerClientId) return;
         Pawn pawn = GetPawnFromNetworkId(pawnNetworkId);
-        if (pawn != null && 
+        if (pawn != null &&
             (pawn.State.Value == Pawn.PawnState.OnBoard || pawn.State.Value == Pawn.PawnState.InHomeStretch) &&
-            IsMoveValidOnBoard(pawn, steps)) 
+            IsMoveValidOnBoard(pawn, steps))
         {
             if (steps != LudoGameManager.Instance.lastDiceRollResult.Value)
             {
-                 Debug.LogError($"[Server] Tentativa de mover peão com {steps} passos, mas o dado foi {LudoGameManager.Instance.lastDiceRollResult.Value}. Jogador: {rpcParams.Receive.SenderClientId}");
-                 LudoGameManager.Instance.PlayerActionCompleted(); 
-                 return; 
+                Debug.LogError($"[Server] Tentativa de mover peão com {steps} passos, mas o dado foi {LudoGameManager.Instance.lastDiceRollResult.Value}. Jogador: {rpcParams.Receive.SenderClientId}");
+                LudoGameManager.Instance.PlayerActionCompleted();
+                return;
             }
             pawn.ServerMoveSteps(steps, this.path);
             LudoGameManager.Instance.PlayerActionCompleted();
@@ -310,16 +310,16 @@ public class PlayerController : NetworkBehaviour
         else
         {
             Debug.LogError($"[Server] Peão {pawnNetworkId} para mover no tabuleiro não encontrado/movimento inválido. Steps: {steps}. Estado do Peão: {pawn?.State.Value}. Jogador: {rpcParams.Receive.SenderClientId}");
-            LudoGameManager.Instance.PlayerActionCompleted(); 
+            LudoGameManager.Instance.PlayerActionCompleted();
         }
     }
-    
+
     [ServerRpc]
     private void RequestNoValidMoveServerRpc(ServerRpcParams rpcParams = default)
     {
-        if (rpcParams.Receive.SenderClientId != OwnerClientId) return; 
+        if (rpcParams.Receive.SenderClientId != OwnerClientId) return;
         Debug.Log($"[Server] Jogador {rpcParams.Receive.SenderClientId} ({PlayerDataManager.Instance.GetPlayerInfo(rpcParams.Receive.SenderClientId).color}) reportou nenhum movimento válido com o dado {LudoGameManager.Instance.lastDiceRollResult.Value}.");
-        LudoGameManager.Instance.PlayerActionCompleted(); 
+        LudoGameManager.Instance.PlayerActionCompleted();
     }
 
     private Pawn GetPawnFromNetworkId(ulong networkId)
@@ -334,7 +334,8 @@ public class PlayerController : NetworkBehaviour
 
     public Transform GetPathPoint(int index)
     {
-        if (path == null) {
+        if (path == null)
+        {
             Debug.LogError($"[PlayerController {OwnerClientId}] Tentativa de GetPathPoint mas o array 'path' é nulo. O caminho foi instanciado?");
             return null;
         }
@@ -344,7 +345,7 @@ public class PlayerController : NetworkBehaviour
         }
         // Não logar erro aqui para não floodar se GetMovablePawns chamar com índice inválido temporariamente.
         // A validação de índice deve ocorrer antes de chamar GetPathPoint se houver risco.
-        return null; 
+        return null;
     }
 
     public PlayerDataManager.PlayerColor GetPlayerColor()
@@ -352,7 +353,7 @@ public class PlayerController : NetworkBehaviour
         if (PlayerDataManager.Instance == null)
         {
             Debug.LogError($"[PlayerController {OwnerClientId}] PlayerDataManager.Instance é nulo ao tentar GetPlayerColor.");
-            return PlayerDataManager.PlayerColor.None; 
+            return PlayerDataManager.PlayerColor.None;
         }
         PlayerDataManager.PlayerInfo info = PlayerDataManager.Instance.GetPlayerInfo(OwnerClientId);
         // A condição original aqui "(info.color == PlayerDataManager.PlayerColor.None && info.clientId != OwnerClientId)"

@@ -102,19 +102,9 @@ public class DiceController : NetworkBehaviour
         }
 
         HandleHoverAndClick();
-
-        // The DetectClickedObject2D logic seems for general debug, keeping it as is.
-        if (Input.GetMouseButtonDown(0))
-        {
-            DetectClickedObject2D();
-        }
     }
 
-    void DetectClickedObject2D()
-    {
-        Vector2 mousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        Debug.Log(mousePosition);
-    }
+
 
     private void HandleHoverAndClick()
     {
@@ -167,6 +157,7 @@ public class DiceController : NetworkBehaviour
 
         // This block only executes on the server
         currentValue.Value = UnityEngine.Random.Range(1, 7);
+
         // IMPORTANT: Call LGM to process result BEFORE setting isRolling to false,
         // so LGM knows the roll value that corresponds to this "action phase".
         LudoGameManager.Instance.ProcessDiceRollResult(currentValue.Value);
