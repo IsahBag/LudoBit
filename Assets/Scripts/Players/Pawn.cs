@@ -1,5 +1,8 @@
+// Pawn.cs
 using Unity.Netcode;
 using UnityEngine;
+using System.Collections; // Required for Coroutines
+using System.Collections.Generic; // Required for Dictionary (for PlayerController cache)
 
 public class Pawn : NetworkBehaviour
 {
@@ -12,12 +15,17 @@ public class Pawn : NetworkBehaviour
     }
 
     public NetworkVariable<PawnState> State = new NetworkVariable<PawnState>(PawnState.InBase, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-    public NetworkVariable<int> CurrentPathIndex = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server); // -1 = na base, 0 = casa inicial do caminho, etc.
+    public NetworkVariable<int> CurrentPathIndex = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server); // -1 = na base
+    public NetworkVariable<int> CurrentGlobalTileId = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server); // -1 = na base ou fora do tabuleiro
 
     private SpriteRenderer spriteRenderer;
-    private Color originalColor; // Para feedback de seleção
+    private Color originalColor;
+    public PlayerDataManager.PlayerColor PawnColor { get; private set; }
 
-    public PlayerDataManager.PlayerColor PawnColor { get; private set; } // Definido pelo PlayerController
+    // For client-side animation
+    public float moveSpeed = 8f; // Tiles per second for animation
+    private Coroutine _animationCoroutine;
+    private PlayerController _cachedOwnerPlayerController; // Cache for performance
 
     void Awake()
     {
@@ -31,102 +39,416 @@ public class Pawn : NetworkBehaviour
     public override void OnNetworkSpawn()
     {
         base.OnNetworkSpawn();
-        if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>(); // Garantir
-        // A cor visual pode ser definida pelo PlayerController através do SkinManager
-    }
+        if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
 
-    public void InitializePawnColor(PlayerDataManager.PlayerColor color)
-    {
-        PawnColor = color;
-    }
-
-    // Chamado pelo PlayerController (no servidor) para mover o peão para fora da base
-    public void ServerMoveOutOfBase(Transform[] playerPath)
-    {
-        if (!IsServer) return;
-
-        if (State.Value == PawnState.InBase)
+        // For clients, immediately try to set the correct visual position based on networked state
+        // This is important for late joins or if animations are interrupted.
+        if (IsClient)
         {
-            State.Value = PawnState.OnBoard;
-            CurrentPathIndex.Value = 0; // Casa inicial no caminho do jogador
-            UpdatePawnPositionVisualClientRpc(playerPath[CurrentPathIndex.Value].position);
-            Debug.Log($"[Pawn {NetworkObjectId}] movido para fora da base para a posição do tile {CurrentPathIndex.Value}");
+            // Subscribe to changes to ensure visuals are updated if server makes direct changes
+            // though most changes should come via the animation/teleport RPCs.
+            State.OnValueChanged += OnStateChanged_Client;
+            CurrentPathIndex.OnValueChanged += OnPathIndexChanged_Client;
+
+            // Initial position set. Needs a slight delay for PlayerControllers to be ready.
+            StartCoroutine(DelayedInitialVisualUpdate());
         }
     }
 
-    // Chamado pelo PlayerController (no servidor) para mover o peão no tabuleiro
-    public void ServerMoveSteps(int steps, Transform[] playerPath)
+    public override void OnNetworkDespawn()
+    {
+        if (IsClient)
+        {
+            State.OnValueChanged -= OnStateChanged_Client;
+            CurrentPathIndex.OnValueChanged -= OnPathIndexChanged_Client;
+        }
+        if (_animationCoroutine != null)
+        {
+            StopCoroutine(_animationCoroutine);
+            _animationCoroutine = null;
+        }
+        base.OnNetworkDespawn();
+    }
+
+    private IEnumerator DelayedInitialVisualUpdate()
+    {
+        // Wait a frame or two to give PlayerControllers a chance to spawn and initialize their paths
+        yield return null;
+        yield return null;
+        UpdateVisualPositionBasedOnNetworkState();
+    }
+
+
+    private void OnStateChanged_Client(PawnState previousValue, PawnState newValue)
+    {
+        // If an animation is not running, update position.
+        // Also handle 'Finished' state visually.
+        if (_animationCoroutine == null)
+        {
+            UpdateVisualPositionBasedOnNetworkState();
+        }
+        if (newValue == PawnState.Finished)
+        {
+            // Optionally hide or change appearance
+            // gameObject.SetActive(false); // This might be too abrupt if an animation was leading here
+        }
+    }
+
+    private void OnPathIndexChanged_Client(int previousValue, int newValue)
+    {
+        // If an animation is not running, update position.
+        if (_animationCoroutine == null)
+        {
+            UpdateVisualPositionBasedOnNetworkState();
+        }
+    }
+
+    /// <summary>
+    /// Updates the pawn's visual position directly based on its CurrentPathIndex and State.
+    /// Call this when no animation is running or for initial setup.
+    /// </summary>
+    private void UpdateVisualPositionBasedOnNetworkState()
+    {
+        if (!IsClient) return;
+
+        PlayerController pc = GetOwnerPlayerController();
+        if (pc == null || pc.path == null || pc.path.Length == 0)
+        {
+            // Path not ready, or pawn is in base and doesn't use path index yet
+            // If InBase, its position is handled by TeleportPawnVisualClientRpc with basePosition
+            // If it's supposed to be on board but PC/path is missing, log error.
+            if (State.Value != PawnState.InBase && State.Value != PawnState.Finished)
+            {
+                Debug.LogWarning($"[Pawn {NetworkObjectId}] Client: Trying to update visual based on network state, but PC or path is missing for Owner {OwnerClientId}. State: {State.Value}, PathIndex: {CurrentPathIndex.Value}");
+            }
+            return;
+        }
+
+        if (State.Value == PawnState.OnBoard || State.Value == PawnState.InHomeStretch)
+        {
+            if (CurrentPathIndex.Value >= 0 && CurrentPathIndex.Value < pc.path.Length)
+            {
+                transform.position = pc.path[CurrentPathIndex.Value].position;
+                Debug.Log($"[Pawn {NetworkObjectId} Client] Snap updated position to PathIndex: {CurrentPathIndex.Value}, Pos: {transform.position}");
+            }
+            else if (CurrentPathIndex.Value != -1) // -1 is base, ignore
+            {
+                Debug.LogWarning($"[Pawn {NetworkObjectId} Client] Invalid CurrentPathIndex {CurrentPathIndex.Value} for visual update. Path Length: {pc.path.Length}");
+            }
+        }
+        // If Finished, it might be hidden or placed on a special 'finished' spot.
+        // If InBase, its position should have been set by a Teleport RPC to a specific base slot.
+    }
+
+
+    public void InitializePawn(PlayerDataManager.PlayerColor color) // Renamed, PC reference not strictly needed here anymore
+    {
+        PawnColor = color;
+        // _ownerPlayerController can be fetched dynamically by clients
+    }
+
+    // Server authoritative method, sends pawn to its base slot
+    public void ServerSendToBase(Vector3 basePosition)
+    {
+        if (!IsServer)
+        {
+            Debug.LogWarning($"[Pawn {NetworkObjectId}] ServerSendToBase called by a non-server. Ignorando.");
+            return;
+        }
+
+        // Stop any ongoing animation on server representation (if any, though unlikely)
+        // On clients, the Teleport RPC will stop their animations.
+
+        PawnState oldState = State.Value;
+        int oldPathIndex = CurrentPathIndex.Value;
+
+        State.Value = PawnState.InBase;
+        CurrentPathIndex.Value = -1;
+        CurrentGlobalTileId.Value = -1;
+
+        Debug.Log($"[Pawn {NetworkObjectId} - Server] Peão enviado para a base. Novo estado: {State.Value}, PathIndex: {CurrentPathIndex.Value}, GlobalTileID: {CurrentGlobalTileId.Value}. OldState: {oldState}, OldPathIndex: {oldPathIndex}");
+        TeleportPawnVisualClientRpc(basePosition, PawnState.InBase);
+    }
+
+    // Server authoritative method, moves pawn out of base
+    public void ServerMoveOutOfBase(int initialPathIndex, int initialGlobalTileId)
+    {
+        if (!IsServer) return;
+        if (State.Value == PawnState.InBase)
+        {
+            PawnState oldState = State.Value;
+            int oldPathIndex = CurrentPathIndex.Value;
+
+            State.Value = PawnState.OnBoard;
+            CurrentPathIndex.Value = initialPathIndex;
+            CurrentGlobalTileId.Value = initialGlobalTileId;
+
+            // Animate from an invalid path index (-1) to the initialPathIndex
+            AnimateMoveOnPathClientRpc(-1, initialPathIndex, true, PawnState.OnBoard);
+            Debug.Log($"[Pawn {NetworkObjectId} - Server] Movido da base para path index {CurrentPathIndex.Value}, GlobalTileID: {CurrentGlobalTileId.Value}. OldState: {oldState}, OldPathIndex: {oldPathIndex}");
+        }
+    }
+
+    // Server authoritative method, moves pawn N steps
+    public void ServerMoveSteps(int steps, int newPathIndex, int newGlobalTileId)
     {
         if (!IsServer) return;
         if (State.Value != PawnState.OnBoard && State.Value != PawnState.InHomeStretch) return;
 
-        // Lógica de movimentação (simplificada - precisa de mais detalhes para home stretch, etc.)
-        // Suponha que 'playerPath.Length - 1' seja a última casa antes de entrar no "Finished"
-        // e que as últimas X casas sejam o "HomeStretch".
-        //int finalPathIndexForBoard = 60; // Exemplo: último índice antes da reta final (0-50 são 51 casas)
-        int homeStretchStartIndex = 55; // Exemplo: início da reta final
-        int totalTilesToWin = 61; // Exemplo: 51 casas no tabuleiro + 6 na reta final
+        int previousPathIndexOnServer = CurrentPathIndex.Value; // Capture before update
+        PawnState previousStateOnServer = State.Value;
 
-        if (CurrentPathIndex.Value + steps <= totalTilesToWin) // Verifica se não ultrapassa a casa final
+        CurrentPathIndex.Value = newPathIndex;
+        CurrentGlobalTileId.Value = newGlobalTileId;
+
+        // Example Ludo constants (should be ideally from a game settings manager)
+        // These values depend on YOUR playerPath array structure.
+        // Example: Path indices 0-50 are common. 51-55 are home stretch. 56 is finished.
+        // So, homeStretchStartIndex would be 51. totalTilesToWinPathIndex would be 56.
+        int homeStretchStartIndex = 51; // ADJUST: Actual index where home stretch begins in your path array
+        int finishedPathIndex = 56;    // ADJUST: Actual index that means "finished" in your path array
+
+        if (CurrentPathIndex.Value >= homeStretchStartIndex && CurrentPathIndex.Value < finishedPathIndex && previousStateOnServer == PawnState.OnBoard)
         {
-            CurrentPathIndex.Value += steps;
-
-            // Se entrar na reta final
-            if (CurrentPathIndex.Value >= homeStretchStartIndex && State.Value == PawnState.OnBoard)
-            {
-                State.Value = PawnState.InHomeStretch;
-            }
-
-            // Se chegou ao fim
-            if (CurrentPathIndex.Value == totalTilesToWin)
-            {
-                State.Value = PawnState.Finished;
-                Debug.Log($"[Pawn {NetworkObjectId}] chegou ao FIM!");
-                // gameObject.SetActive(false); // Opcional: desativar visualmente
-                UpdatePawnPositionVisualClientRpc(playerPath[CurrentPathIndex.Value].position); // Mover para a posição final
-            }
-            else
-            {
-                UpdatePawnPositionVisualClientRpc(playerPath[CurrentPathIndex.Value].position);
-            }
-            Debug.Log($"[Pawn {NetworkObjectId}] movido {steps} casas para o tile {CurrentPathIndex.Value}");
+            State.Value = PawnState.InHomeStretch;
         }
-        else
+
+        if (CurrentPathIndex.Value == finishedPathIndex)
         {
-            Debug.Log($"[Pawn {NetworkObjectId}] movimento inválido. {CurrentPathIndex.Value} + {steps} ultrapassa {totalTilesToWin}");
-            // O jogador perde a vez de mover este peão ou precisa de um número exato.
-            // Para este exemplo, o movimento simplesmente não acontece.
-            // O LudoGameManager.PlayerActionCompleted() ainda será chamado, indicando que o "processamento" da jogada terminou.
+            State.Value = PawnState.Finished;
+            Debug.Log($"[Pawn {NetworkObjectId} - Server] CHEGOU AO FIM! PathIndex: {CurrentPathIndex.Value}");
+            // Visual deactivation/hiding will be handled by client based on State or specific RPC
         }
+
+        AnimateMoveOnPathClientRpc(previousPathIndexOnServer, CurrentPathIndex.Value, false, State.Value);
+        Debug.Log($"[Pawn {NetworkObjectId} - Server] Movido {steps} casas de {previousPathIndexOnServer} para path index {CurrentPathIndex.Value}, GlobalTileID: {CurrentGlobalTileId.Value}, Estado: {State.Value}");
     }
 
-    // RPC para atualizar a posição visual em todos os clientes
     [ClientRpc]
-    private void UpdatePawnPositionVisualClientRpc(Vector3 newPosition)
+    private void TeleportPawnVisualClientRpc(Vector3 newPosition, PawnState serverState)
     {
+        Debug.Log($"[Pawn {NetworkObjectId} (Cliente {NetworkManager.Singleton?.LocalClientId})] TeleportPawnVisualClientRpc. IsOwner: {IsOwner}, Nova Posição: {newPosition}, Estado Servidor: {serverState}");
+        if (_animationCoroutine != null)
+        {
+            StopCoroutine(_animationCoroutine);
+            _animationCoroutine = null;
+        }
         transform.position = newPosition;
+
+        if (serverState == PawnState.Finished)
+        {
+            gameObject.SetActive(false); // Or some other visual indication
+            Debug.Log($"[Pawn {NetworkObjectId} Client] Teleported and set to Finished. Deactivating GameObject.");
+        }
+        else if (gameObject.activeSelf == false && serverState != PawnState.Finished)
+        {
+            gameObject.SetActive(true); // Re-activate if it was finished before
+        }
     }
 
-    // Para feedback visual ao selecionar (exemplo)
+    [ClientRpc]
+    private void AnimateMoveOnPathClientRpc(int serverPreviousPathIndex, int serverTargetPathIndex, bool isComingFromBase, PawnState serverFinalState)
+    {
+        Debug.Log($"[Pawn {NetworkObjectId} (Cliente {NetworkManager.Singleton?.LocalClientId})] AnimateMoveOnPathClientRpc. From: {serverPreviousPathIndex} To: {serverTargetPathIndex}, FromBase: {isComingFromBase}, FinalState: {serverFinalState}");
+        if (_animationCoroutine != null)
+        {
+            StopCoroutine(_animationCoroutine);
+        }
+
+        PlayerController pc = GetOwnerPlayerController();
+        if (pc == null || pc.path == null || pc.path.Length == 0)
+        {
+            Debug.LogError($"[Pawn {NetworkObjectId} Client] Cannot animate: PlayerController (for OwnerID {OwnerClientId}) or its path not found/ready. Teleporting to target if possible.");
+            // Attempt to teleport to the final position as a fallback
+            if (pc != null && pc.path != null && serverTargetPathIndex >= 0 && serverTargetPathIndex < pc.path.Length)
+            {
+                transform.position = pc.path[serverTargetPathIndex].position;
+            }
+            else if (serverTargetPathIndex == -1 && serverFinalState == PawnState.InBase)
+            {
+                // This RPC isn't meant for sending to base, TeleportPawnVisualClientRpc is.
+                // However, if somehow invoked for a base scenario without a valid base position, log it.
+                Debug.LogError($"[Pawn {NetworkObjectId} Client] Animation RPC fallback: Path index -1 (base) but no explicit base position. State: {serverFinalState}");
+            }
+
+            HandleFinishedStateVisuals(serverFinalState);
+            return;
+        }
+
+        // Ensure pawn is active if it's not finished
+        if (serverFinalState != PawnState.Finished && !gameObject.activeSelf)
+        {
+            gameObject.SetActive(true);
+        }
+
+        _animationCoroutine = StartCoroutine(AnimateMovementCoroutine(pc.path, serverPreviousPathIndex, serverTargetPathIndex, isComingFromBase, serverFinalState));
+    }
+
+    private void HandleFinishedStateVisuals(PawnState state)
+    {
+        if (state == PawnState.Finished)
+        {
+            Debug.Log($"[Pawn {NetworkObjectId} Client] Pawn has finished. Deactivating GameObject.");
+            gameObject.SetActive(false);
+        }
+    }
+
+    IEnumerator AnimateMovementCoroutine(Transform[] activePath, int startIdx, int endIdx, bool fromBase, PawnState finalServerState)
+    {
+        // If coming from base, the pawn is visually at a base slot.
+        // The 'startIdx' from server is -1. 'endIdx' is its first spot on board.
+        // The animation starts from current transform.position to activePath[endIdx].position
+        if (fromBase)
+        {
+            if (endIdx < 0 || endIdx >= activePath.Length)
+            {
+                Debug.LogError($"[Pawn {NetworkObjectId} Client Anim] Invalid target index {endIdx} for 'fromBase' animation. Path length: {activePath.Length}. Teleporting.");
+                if (endIdx >= 0 && endIdx < activePath.Length) transform.position = activePath[endIdx].position;
+                else Debug.LogError($"[Pawn {NetworkObjectId} Client Anim] Cannot teleport, target index {endIdx} still invalid.");
+                HandleFinishedStateVisuals(finalServerState);
+                _animationCoroutine = null;
+                yield break;
+            }
+
+            Vector3 animStartPosition = transform.position; // Current position (should be a base slot)
+            Vector3 animTargetPosition = activePath[endIdx].position;
+
+            // Debug.Log($"[Pawn {NetworkObjectId} Client Anim] FromBase: StartPos {animStartPosition}, TargetPos {animTargetPosition} (PathIndex {endIdx})");
+
+            float journeyLength = Vector3.Distance(animStartPosition, animTargetPosition);
+            if (journeyLength > 0.01f) // Only animate if there's a distance to cover
+            {
+                float startTime = Time.time;
+                float distanceCovered;
+                do
+                {
+                    distanceCovered = (Time.time - startTime) * moveSpeed;
+                    float fractionOfJourney = Mathf.Clamp01(distanceCovered / journeyLength);
+                    transform.position = Vector3.Lerp(animStartPosition, animTargetPosition, fractionOfJourney);
+                    yield return null;
+                } while (distanceCovered < journeyLength);
+            }
+            transform.position = animTargetPosition; // Ensure exact position
+        }
+        else // Moving along the path, from startIdx to endIdx
+        {
+            if (startIdx < 0 || startIdx >= activePath.Length)
+            {
+                Debug.LogError($"[Pawn {NetworkObjectId} Client Anim] Invalid start index {startIdx} for path animation. Path length: {activePath.Length}. Teleporting to target index {endIdx}.");
+                if (endIdx >= 0 && endIdx < activePath.Length) transform.position = activePath[endIdx].position;
+                else Debug.LogError($"[Pawn {NetworkObjectId} Client Anim] Cannot teleport, target index {endIdx} also invalid.");
+                HandleFinishedStateVisuals(finalServerState);
+                _animationCoroutine = null;
+                yield break;
+            }
+            if (endIdx < 0 || endIdx >= activePath.Length)
+            {
+                Debug.LogError($"[Pawn {NetworkObjectId} Client Anim] Invalid end index {endIdx} for path animation. Path length: {activePath.Length}. Snapping to start index {startIdx}.");
+                transform.position = activePath[startIdx].position; // Or handle error differently
+                HandleFinishedStateVisuals(finalServerState);
+                _animationCoroutine = null;
+                yield break;
+            }
+
+
+            // Ensure pawn starts at the correct visual spot if somehow desynced before animation
+            transform.position = activePath[startIdx].position;
+
+            int stepDirection = (endIdx > startIdx) ? 1 : -1;
+            // If Ludo path can make a pawn go "backwards" (e.g. overshooting home and needing to step back),
+            // this direction handles it. Typically, it's always forward (stepDirection = 1).
+
+            for (int currentAnimatedStepIndex = startIdx + stepDirection; ; currentAnimatedStepIndex += stepDirection)
+            {
+                if ((stepDirection == 1 && currentAnimatedStepIndex > endIdx) || (stepDirection == -1 && currentAnimatedStepIndex < endIdx) || currentAnimatedStepIndex < 0 || currentAnimatedStepIndex >= activePath.Length)
+                {
+                    //This condition means we've overshot the loop's intended segment for endIdx
+                    //or gone out of bounds. The loop should break when currentAnimatedStepIndex is the one before the next segment's target.
+                    //The actual break is handled inside the loop by comparing with endIdx.
+                    //This is more of a safeguard.
+                    Debug.LogWarning($"[Pawn {NetworkObjectId} Client Anim] Loop termination issue or OOB: currentAnimatedStepIndex={currentAnimatedStepIndex}, endIdx={endIdx}. Snapping to endIdx.");
+                    transform.position = activePath[endIdx].position;
+                    break;
+                }
+
+
+                Vector3 segmentStartPosition = transform.position; // From where it just arrived
+                Vector3 segmentTargetPosition = activePath[currentAnimatedStepIndex].position;
+                // Debug.Log($"[Pawn {NetworkObjectId} Client Anim] Segment: PathIndex {currentAnimatedStepIndex-stepDirection} -> {currentAnimatedStepIndex}. Pos: {segmentStartPosition} -> {segmentTargetPosition}");
+
+                float journeyLength = Vector3.Distance(segmentStartPosition, segmentTargetPosition);
+                if (journeyLength > 0.01f)
+                {
+                    float startTime = Time.time;
+                    float distanceCovered;
+                    do
+                    {
+                        distanceCovered = (Time.time - startTime) * moveSpeed;
+                        float fractionOfJourney = Mathf.Clamp01(distanceCovered / journeyLength);
+                        transform.position = Vector3.Lerp(segmentStartPosition, segmentTargetPosition, fractionOfJourney);
+                        yield return null;
+                    } while (distanceCovered < journeyLength);
+                }
+                transform.position = segmentTargetPosition; // Ensure exact position for this step
+
+                if (currentAnimatedStepIndex == endIdx)
+                {
+                    break; // Reached the final target path index for this animation
+                }
+            }
+        }
+
+        // Animation finished
+        Debug.Log($"[Pawn {NetworkObjectId} Client Anim] Animation to {endIdx} completed. Final server state: {finalServerState}. Final visual pos: {transform.position}");
+        _animationCoroutine = null;
+        HandleFinishedStateVisuals(finalServerState); // Apply final state visuals (e.g., hide if finished)
+    }
+
+
+    /// <summary>
+    /// Helper to find the PlayerController of this pawn's owner on the client.
+    /// Uses a static cache on PlayerController for efficiency.
+    /// </summary>
+    private PlayerController GetOwnerPlayerController()
+    {
+        if (_cachedOwnerPlayerController != null && _cachedOwnerPlayerController.OwnerClientId == OwnerClientId)
+        {
+            return _cachedOwnerPlayerController;
+        }
+
+        if (PlayerController.PlayerControllersByOwnerId.TryGetValue(OwnerClientId, out PlayerController pc))
+        {
+            _cachedOwnerPlayerController = pc;
+            return pc;
+        }
+        // Debug.LogWarning($"[Pawn {NetworkObjectId}] GetOwnerPlayerController: PlayerController for OwnerID {OwnerClientId} not found in static cache. It might not have spawned/initialized yet.");
+        return null;
+    }
+
+
     public void SetSelected(bool isSelected)
     {
         if (spriteRenderer != null)
         {
-            spriteRenderer.color = isSelected ? Color.yellow : originalColor; // Amarelo para destacar
+            spriteRenderer.color = isSelected ? Color.yellow : originalColor;
         }
     }
-    // Dentro de Pawn.cs
+
     void OnDestroy()
     {
-        NetworkObject netObj = GetComponent<NetworkObject>(); 
+        NetworkObject netObj = GetComponent<NetworkObject>();
         if (netObj != null && netObj.IsSpawned)
         {
             Debug.LogWarning($"[Pawn ID:{netObj.NetworkObjectId}, Nome:{gameObject.name}] OnDestroy chamado! IsClient: {IsClient}, IsServer: {IsServer}, IsHost: {IsHost}, IsOwner: {IsOwner}. Este peão ERA SPAWNADO.");
-            if (IsClient && !IsServer) 
+            if (IsClient && !IsServer && IsSpawned)
             {
-                // ESTE É O LOG IMPORTANTE:
                 Debug.LogError($"!!!!!!!!!! [Pawn ID:{netObj.NetworkObjectId}, Nome:{gameObject.name}] DESTRUIÇÃO INVÁLIDA INICIADA NO CLIENTE! StackTrace: \n{System.Environment.StackTrace}");
             }
+        }
+        if (_animationCoroutine != null)
+        {
+            StopCoroutine(_animationCoroutine);
+            _animationCoroutine = null;
         }
     }
 }
