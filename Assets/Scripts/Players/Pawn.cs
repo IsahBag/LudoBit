@@ -1,4 +1,3 @@
-// Pawn.cs
 using Unity.Netcode;
 using UnityEngine;
 using System.Collections; // Required for Coroutines
@@ -41,6 +40,31 @@ public class Pawn : NetworkBehaviour
         base.OnNetworkSpawn();
         if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
 
+        if (IsServer)
+        {
+            // Registra o callback para quando CurrentGlobalTileId mudar NO SERVIDOR
+            CurrentGlobalTileId.OnValueChanged += ServerHandleGlobalTileIdChange;
+            Debug.Log($"[Pawn {NetworkObjectId} SERVER] Subscrito ao OnValueChanged de CurrentGlobalTileId. GID Atual: {CurrentGlobalTileId.Value}, Estado: {State.Value}");
+
+
+            // Atualização inicial ao spawnar (caso já comece em um tile válido)
+            if (CurrentGlobalTileId.Value != -1 &&
+                (State.Value == PawnState.OnBoard || State.Value == PawnState.InHomeStretch))
+            {
+                Debug.Log($"[Pawn {NetworkObjectId} SERVER] Tentativa de registro inicial no tile GID: {CurrentGlobalTileId.Value}");
+                if (TileManager.Instance != null)
+                {
+                    TileInfo initialTile = TileManager.Instance.GetTileInfo(CurrentGlobalTileId.Value);
+                    initialTile?.AddPawnToList(this);
+                    Debug.Log($"[Pawn {NetworkObjectId} SERVER] Registro INICIAL no TileInfo '{initialTile.gameObject.name}' (GID: {CurrentGlobalTileId.Value}) bem-sucedido.");
+                }
+                else
+                {
+                    Debug.LogWarning($"[Pawn {NetworkObjectId}] TileManager.Instance é nulo no spawn. Não foi possível adicionar à lista do TileInfo inicial.");
+                }
+            }
+        }
+
         // For clients, immediately try to set the correct visual position based on networked state
         // This is important for late joins or if animations are interrupted.
         if (IsClient)
@@ -57,6 +81,17 @@ public class Pawn : NetworkBehaviour
 
     public override void OnNetworkDespawn()
     {
+        if (IsServer)
+        {
+            CurrentGlobalTileId.OnValueChanged -= ServerHandleGlobalTileIdChange;
+            // Remove o peão do seu último tile conhecido ao ser despawnado
+            if (TileManager.Instance != null && CurrentGlobalTileId.Value != -1)
+            {
+                TileInfo lastKnownTile = TileManager.Instance.GetTileInfo(CurrentGlobalTileId.Value);
+                lastKnownTile?.RemovePawnFromList(this);
+            }
+        }
+
         if (IsClient)
         {
             State.OnValueChanged -= OnStateChanged_Client;
@@ -68,6 +103,49 @@ public class Pawn : NetworkBehaviour
             _animationCoroutine = null;
         }
         base.OnNetworkDespawn();
+    }
+
+    private void ServerHandleGlobalTileIdChange(int previousGlobalId, int newGlobalId)
+    {
+        // Este método é chamado no servidor quando CurrentGlobalTileId.Value muda.
+        if (!IsServer) return; // Segurança extra
+        Debug.Log($"[Pawn {NetworkObjectId} SERVER] ServerHandleGlobalTileIdChange disparado. GID Anterior: {previousGlobalId}, GID Novo: {newGlobalId}, Estado Atual: {State.Value}");
+
+        if (TileManager.Instance == null)
+        {
+            Debug.LogWarning($"[Pawn {NetworkObjectId}] TileManager.Instance é nulo. Não é possível atualizar as listas TileInfo.");
+            return;
+        }
+
+        // Remove o peão da lista do tile antigo
+        if (previousGlobalId != -1)
+        {
+            TileInfo oldTile = TileManager.Instance.GetTileInfo(previousGlobalId);
+            if (oldTile != null)
+            {
+                Debug.Log($"[Pawn {NetworkObjectId} SERVER] Removendo do TileInfo '{oldTile.gameObject.name}' (GID: {previousGlobalId}).");
+                oldTile.RemovePawnFromList(this);
+            }
+            else
+            {
+                Debug.LogWarning($"[Pawn {NetworkObjectId}] Não encontrou TileInfo para GID antigo: {previousGlobalId}");
+            }
+        }
+
+        // Adiciona o peão à lista do novo tile, se aplicável (não está na base ou finalizado fora do tabuleiro)
+        if (newGlobalId != -1 && (State.Value == PawnState.OnBoard || State.Value == PawnState.InHomeStretch))
+        {
+            TileInfo newTile = TileManager.Instance.GetTileInfo(newGlobalId);
+            if (newTile != null)
+            {
+                Debug.Log($"[Pawn {NetworkObjectId} SERVER] Adicionando ao TileInfo '{newTile.gameObject.name}' (GID: {newGlobalId}). Estado: {State.Value}");
+                newTile.AddPawnToList(this);
+            }
+            else
+            {
+                Debug.LogWarning($"[Pawn {NetworkObjectId}] Não encontrou TileInfo para GID novo: {newGlobalId}");
+            }
+        }
     }
 
     private IEnumerator DelayedInitialVisualUpdate()
@@ -150,23 +228,15 @@ public class Pawn : NetworkBehaviour
     // Server authoritative method, sends pawn to its base slot
     public void ServerSendToBase(Vector3 basePosition)
     {
-        if (!IsServer)
-        {
-            Debug.LogWarning($"[Pawn {NetworkObjectId}] ServerSendToBase called by a non-server. Ignorando.");
-            return;
-        }
+        if (!IsServer) return;
 
-        // Stop any ongoing animation on server representation (if any, though unlikely)
-        // On clients, the Teleport RPC will stop their animations.
-
-        PawnState oldState = State.Value;
-        int oldPathIndex = CurrentPathIndex.Value;
-
+        // A mudança de CurrentGlobalTileId.Value para -1 acionará ServerHandleGlobalTileIdChange,
+        // que removerá o peão do seu tile anterior.
         State.Value = PawnState.InBase;
         CurrentPathIndex.Value = -1;
-        CurrentGlobalTileId.Value = -1;
+        CurrentGlobalTileId.Value = -1; // Esta atribuição dispara o OnValueChanged [cite: 187]
 
-        Debug.Log($"[Pawn {NetworkObjectId} - Server] Peão enviado para a base. Novo estado: {State.Value}, PathIndex: {CurrentPathIndex.Value}, GlobalTileID: {CurrentGlobalTileId.Value}. OldState: {oldState}, OldPathIndex: {oldPathIndex}");
+        Debug.Log($"[Pawn {NetworkObjectId} - Server] Peão enviado para a base. Novo estado: {State.Value}, PathIndex: {CurrentPathIndex.Value}, GlobalTileID: {CurrentGlobalTileId.Value}.");
         TeleportPawnVisualClientRpc(basePosition, PawnState.InBase);
     }
 
@@ -176,16 +246,14 @@ public class Pawn : NetworkBehaviour
         if (!IsServer) return;
         if (State.Value == PawnState.InBase)
         {
-            PawnState oldState = State.Value;
-            int oldPathIndex = CurrentPathIndex.Value;
-
             State.Value = PawnState.OnBoard;
             CurrentPathIndex.Value = initialPathIndex;
-            CurrentGlobalTileId.Value = initialGlobalTileId;
+            // A mudança de CurrentGlobalTileId.Value (de -1 para initialGlobalTileId) acionará ServerHandleGlobalTileIdChange,
+            // que adicionará o peão ao novo tile.
+            CurrentGlobalTileId.Value = initialGlobalTileId; // Esta atribuição dispara o OnValueChanged [cite: 191]
 
-            // Animate from an invalid path index (-1) to the initialPathIndex
             AnimateMoveOnPathClientRpc(-1, initialPathIndex, true, PawnState.OnBoard);
-            Debug.Log($"[Pawn {NetworkObjectId} - Server] Movido da base para path index {CurrentPathIndex.Value}, GlobalTileID: {CurrentGlobalTileId.Value}. OldState: {oldState}, OldPathIndex: {oldPathIndex}");
+            Debug.Log($"[Pawn {NetworkObjectId} - Server] Movido da base para path index {CurrentPathIndex.Value}, GlobalTileID: {CurrentGlobalTileId.Value}.");
         }
     }
 
@@ -195,31 +263,36 @@ public class Pawn : NetworkBehaviour
         if (!IsServer) return;
         if (State.Value != PawnState.OnBoard && State.Value != PawnState.InHomeStretch) return;
 
-        int previousPathIndexOnServer = CurrentPathIndex.Value; // Capture before update
-        PawnState previousStateOnServer = State.Value;
+        int previousPathIndexOnServer = CurrentPathIndex.Value;
+        //PawnState previousStateOnServer = State.Value; // Pode ser útil para lógica mais complexa
 
         CurrentPathIndex.Value = newPathIndex;
-        CurrentGlobalTileId.Value = newGlobalTileId;
+        // A mudança de CurrentGlobalTileId.Value acionará ServerHandleGlobalTileIdChange,
+        // que removerá do tile antigo e adicionará ao novo.
+        CurrentGlobalTileId.Value = newGlobalTileId; // Esta atribuição dispara o OnValueChanged [cite: 196]
 
-        // Example Ludo constants (should be ideally from a game settings manager)
-        // These values depend on YOUR playerPath array structure.
-        // Example: Path indices 0-50 are common. 51-55 are home stretch. 56 is finished.
-        // So, homeStretchStartIndex would be 51. totalTilesToWinPathIndex would be 56.
-        int homeStretchStartIndex = 51; // ADJUST: Actual index where home stretch begins in your path array
-        int finishedPathIndex = 56;    // ADJUST: Actual index that means "finished" in your path array
+        // Lógica para atualizar State para InHomeStretch ou Finished [cite: 201, 202]
+        // (Ajuste os valores de homeStretchStartIndex e finishedPathIndex conforme seu path)
+        int homeStretchStartIndex = 51; // Exemplo, ajuste ao seu path [cite: 199]
+        int finishedPathIndex = 56;   // Exemplo, ajuste ao seu path [cite: 200]
 
-        if (CurrentPathIndex.Value >= homeStretchStartIndex && CurrentPathIndex.Value < finishedPathIndex && previousStateOnServer == PawnState.OnBoard)
+        if (CurrentPathIndex.Value >= homeStretchStartIndex && CurrentPathIndex.Value < finishedPathIndex && State.Value == PawnState.OnBoard)
         {
             State.Value = PawnState.InHomeStretch;
         }
-
         if (CurrentPathIndex.Value == finishedPathIndex)
         {
             State.Value = PawnState.Finished;
             Debug.Log($"[Pawn {NetworkObjectId} - Server] CHEGOU AO FIM! PathIndex: {CurrentPathIndex.Value}");
-            // Visual deactivation/hiding will be handled by client based on State or specific RPC
+            // Se finalizado, CurrentGlobalTileId.Value pode se tornar -1 ou um ID especial.
+            // Se se tornar -1, ServerHandleGlobalTileIdChange o removerá do último tile.
+            // Se você quiser que ele seja removido do tile final mesmo que GID não mude para -1:
+            // if (TileManager.Instance != null && newGlobalId != -1)
+            // {
+            //      TileInfo finalTile = TileManager.Instance.GetTileInfo(newGlobalId);
+            //      finalTile?.RemovePawnFromList(this);
+            // }
         }
-
         AnimateMoveOnPathClientRpc(previousPathIndexOnServer, CurrentPathIndex.Value, false, State.Value);
         Debug.Log($"[Pawn {NetworkObjectId} - Server] Movido {steps} casas de {previousPathIndexOnServer} para path index {CurrentPathIndex.Value}, GlobalTileID: {CurrentGlobalTileId.Value}, Estado: {State.Value}");
     }
