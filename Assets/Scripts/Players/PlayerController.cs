@@ -14,7 +14,6 @@ public class PlayerController : NetworkBehaviour
     [Tooltip("Transforms representando os slots da base para os peões deste jogador.")]
     [SerializeField] private Transform[] myPawnBaseSlots;
 
-    private string currentSkin = "Standard";
     public List<Pawn> myPawns = new List<Pawn>();
 
     private Pawn selectedPawnForMove = null;
@@ -25,14 +24,21 @@ public class PlayerController : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
-        base.OnNetworkSpawn();
-
-        // Register this PlayerController instance in the static dictionary
-        // This is crucial for Pawns on clients to find their owner's path
-        PlayerControllersByOwnerId[OwnerClientId] = this;
-
-        Debug.Log($"[PlayerController {OwnerClientId}] OnNetworkSpawn. IsOwner: {IsOwner}, IsServer: {IsServer}, IsClient: {IsClient}. Cor: {(PlayerDataManager.Instance != null ? GetPlayerColor().ToString() : "PDM NULO")}, Skin: {currentSkin}");
-        InstantiatePath(); // Called by all (owner, other clients, server)
+        if (PlayerControllersByOwnerId.ContainsKey(OwnerClientId))
+        {
+            // Se já existir uma entrada (improvável, a menos que haja um re-spawn sem despawn adequado),
+            // atualize-a ou logue um aviso.
+            Debug.LogWarning($"[PlayerController] Chave {OwnerClientId} já existe em PlayerControllersByOwnerId. Substituindo instância.");
+            PlayerControllersByOwnerId[OwnerClientId] = this;
+        }
+        else
+        {
+            PlayerControllersByOwnerId.Add(OwnerClientId, this);
+        }
+        
+        // CHAME InstantiatePath() AQUI PARA TODOS OS CLIENTES
+        // Cada PlayerController (para cada jogador na partida) instanciará seu próprio conjunto de Transforms de caminho.
+        InstantiatePath();
 
         if (IsOwner)
         {
@@ -44,8 +50,10 @@ public class PlayerController : NetworkBehaviour
 
     public override void OnNetworkDespawn()
     {
-        // Unregister from the static dictionary
-        PlayerControllersByOwnerId.Remove(OwnerClientId);
+        if (PlayerControllersByOwnerId.ContainsKey(OwnerClientId) && PlayerControllersByOwnerId[OwnerClientId] == this)
+        {
+            PlayerControllersByOwnerId.Remove(OwnerClientId);
+        }
         base.OnNetworkDespawn();
     }
 
@@ -92,7 +100,6 @@ public class PlayerController : NetworkBehaviour
                     myPawns.Add(pawnScript);
                     // Initialize pawn with its color (controller reference is no longer directly passed)
                     // pawnScript.InitializePawn(GetPlayerColor()); // Pawn now gets PC dynamically
-                    ApplySkinToPawn(pawnScript);
                     Debug.Log($"[PlayerController {OwnerClientId}] Peão {pawnScript.NetworkObjectId} (Nome: {pawnScript.gameObject.name}) registrado. Estado: {pawnScript.State.Value}, GlobalTileID: {pawnScript.CurrentGlobalTileId.Value}");
                 }
                 else
@@ -110,40 +117,6 @@ public class PlayerController : NetworkBehaviour
             Debug.Log($"[PlayerController {OwnerClientId}] {myPawns.Count} peões registrados.");
         }
     }
-
-    public void SetSkin(string skin)
-    {
-        currentSkin = skin;
-        if (IsOwner && IsSpawned && myPawns.Count > 0)
-        {
-            foreach (Pawn pawn in myPawns)
-            {
-                ApplySkinToPawn(pawn);
-            }
-        }
-    }
-
-    private void ApplySkinToPawn(Pawn pawn)
-    {
-        if (pawn == null) return;
-        SpriteRenderer renderer = pawn.GetComponent<SpriteRenderer>();
-        if (renderer != null)
-        {
-            // The pawn's own PawnColor should be used, which is set by the spawner.
-            // PlayerDataManager.PlayerColor colorForPawn = pawn.PawnColor;
-            // If pawn.PawnColor isn't reliably set yet, fallback to this PC's color
-            PlayerDataManager.PlayerColor colorForPawn = PlayerDataManager.Instance.GetPlayerInfo(pawn.OwnerClientId).color;
-
-
-            if (colorForPawn == PlayerDataManager.PlayerColor.None)
-            {
-                Debug.LogWarning($"[PlayerController {OwnerClientId}] Tentando aplicar skin mas a cor do peão {pawn.NetworkObjectId} (dono {pawn.OwnerClientId}) é 'None'. Skin: {currentSkin}");
-                return;
-            }
-            renderer.sprite = SkinManager.LoadPawnSprite(currentSkin, colorForPawn.ToString());
-        }
-    }
-
     void Update()
     {
         if (!IsOwner) return;
@@ -225,24 +198,50 @@ public class PlayerController : NetworkBehaviour
 
     private void TrySelectPawn()
     {
-        if (myPawns.Count == 0 || path == null || path.Length == 0 || LudoGameManager.Instance == null || !LudoGameManager.Instance.needsToMovePawn.Value) return;
+        Debug.Log($"[PlayerController {OwnerClientId}] TrySelectPawn INICIADO.");
+        if (myPawns.Count == 0) { Debug.LogWarning($"[PlayerController {OwnerClientId}] TrySelectPawn: myPawns está vazio."); return; }
+        if (path == null) { Debug.LogWarning($"[PlayerController {OwnerClientId}] TrySelectPawn: path é nulo."); return; }
+        if (path.Length == 0) { Debug.LogWarning($"[PlayerController {OwnerClientId}] TrySelectPawn: path tem tamanho 0."); return; }
+        if (LudoGameManager.Instance == null) { Debug.LogError($"[PlayerController {OwnerClientId}] TrySelectPawn: LudoGameManager.Instance é NULO."); return; }
+        if (!LudoGameManager.Instance.needsToMovePawn.Value) { Debug.LogWarning($"[PlayerController {OwnerClientId}] TrySelectPawn: LudoGameManager.Instance.needsToMovePawn.Value é FALSE."); return; }
+        
+        Debug.Log($"[PlayerController {OwnerClientId}] TrySelectPawn: Verificações iniciais passaram. NeedsToMovePawn: {LudoGameManager.Instance.needsToMovePawn.Value}");
 
         Vector2 mousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
         RaycastHit2D hit = Physics2D.Raycast(mousePosition, Vector2.zero);
 
         if (hit.collider != null)
         {
+            Debug.Log($"[PlayerController {OwnerClientId}] Raycast ATINGIU: {hit.collider.gameObject.name} (Layer: {LayerMask.LayerToName(hit.collider.gameObject.layer)})");
+
             Pawn clickedPawn = hit.collider.GetComponent<Pawn>();
+
+            if (clickedPawn == null)
+            {
+                Debug.LogWarning($"[PlayerController {OwnerClientId}] O objeto atingido '{hit.collider.gameObject.name}' não tem o componente Pawn.");
+                return;
+            }
+
+            Debug.Log($"[PlayerController {OwnerClientId}] Peão clicado via Raycast: {clickedPawn.gameObject.name}, Dono do peão: {clickedPawn.OwnerClientId}, Cor do Peão: {clickedPawn.OwnerPlayerColor.Value}");
+
             int diceResult = LudoGameManager.Instance.lastDiceRollResult.Value;
             List<Pawn> movablePawns = GetMovablePawns(diceResult);
+
+            bool isInMyPawns = myPawns.Contains(clickedPawn);
+            bool isInMovablePawns = movablePawns.Contains(clickedPawn);
+            Debug.Log($"[PlayerController {OwnerClientId}] Verificando peão: {clickedPawn.gameObject.name}. Está em myPawns? {isInMyPawns}. Está em movablePawns? {isInMovablePawns}.");
 
             if (clickedPawn != null && myPawns.Contains(clickedPawn) && movablePawns.Contains(clickedPawn))
             {
                 selectedPawnForMove = clickedPawn;
                 Debug.Log($"[PlayerController {OwnerClientId}] Peão {selectedPawnForMove.NetworkObjectId} clicado e confirmado para ação. Dado: {diceResult}");
 
+                // Limpa a seleção visual de todos, o SetSelected(true) em HandleMyTurnActions já destacou os movíveis
+                // A seleção real acontece aqui, antes do RPC. Se quiser, destaque apenas o 'selectedPawnForMove'
+                foreach (Pawn p in myPawns) { if (p != null && p.gameObject.activeSelf && p != selectedPawnForMove) p.SetSelected(false); }
+                selectedPawnForMove.SetSelected(true); // Garante que APENAS o clicado fique destacado
+
                 acaoDeMovimentoAnunciada = false; // Reset for next potential action
-                foreach (Pawn p in myPawns) { if (p != null && p.gameObject.activeSelf) p.SetSelected(false); }
 
                 if (diceResult == 6 && selectedPawnForMove.State.Value == Pawn.PawnState.InBase)
                 {
@@ -254,12 +253,23 @@ public class PlayerController : NetworkBehaviour
                     Debug.Log($"[PlayerController {OwnerClientId}] Solicitando mover peão {selectedPawnForMove.NetworkObjectId} {diceResult} casas.");
                     RequestMovePawnOnBoardServerRpc(selectedPawnForMove.NetworkObjectId, diceResult);
                 }
+                else
+                {
+                    Debug.LogWarning($"[PlayerController {OwnerClientId}] Peão {selectedPawnForMove.NetworkObjectId} está em estado inesperado ({selectedPawnForMove.State.Value}) para mover com dado {diceResult}.");
+                }
             }
-            else if (clickedPawn != null && myPawns.Contains(clickedPawn))
+            else if (isInMyPawns && !isInMovablePawns)
             {
-                Debug.LogWarning($"[PlayerController {OwnerClientId}] Peão {clickedPawn.NetworkObjectId} clicado, mas não pode ser movido com o dado atual ({diceResult}).");
-                // Optionally provide feedback to the player (e.g., shake pawn, play sound)
+                Debug.LogWarning($"[PlayerController {OwnerClientId}] Peão {clickedPawn.NetworkObjectId} ({clickedPawn.gameObject.name}) é meu, MAS NÃO PODE ser movido com o resultado do dado ({diceResult}).");
             }
+            else if (!isInMyPawns)
+            {
+                Debug.LogWarning($"[PlayerController {OwnerClientId}] Peão clicado {clickedPawn.gameObject.name} NÃO PERTENCE a este PlayerController (myPawns).");
+            }
+        }
+        else
+        {
+            Debug.LogWarning($"[PlayerController {OwnerClientId}] Raycast não atingiu NADA. Posição do mouse no mundo: {mousePosition}");
         }
     }
 
@@ -269,13 +279,6 @@ public class PlayerController : NetworkBehaviour
         if (pawn == null || (pawn.State.Value != Pawn.PawnState.OnBoard && pawn.State.Value != Pawn.PawnState.InHomeStretch))
             return false;
 
-        // Example: path has 61 elements (indices 0-60).
-        // 0-50 common, 51-55 home stretch (total 5 spots), 60 is the FINISH_SPOT_INDEX.
-        // So lastPathTileIndexBeforeFinish for logic might be 60.
-        // The Pawn's ServerMoveSteps will use its own constants for state changes.
-        // This check is purely about not falling off the path array.
-        const int lastPathArrayIndex = 60; // ADJUST TO YOUR PATH LENGTH - 1
-        // Or better:
         if (path == null || path.Length == 0) return false;
         int finalValidPathIndex = path.Length - 1; // This is the true last index of your path array.
 
@@ -452,7 +455,7 @@ public class PlayerController : NetworkBehaviour
 
             foreach (Pawn capturedPawn in pawnsToCapture)
             {
-                Debug.Log($"[Server PC {this.OwnerClientId}] Capturando peão {capturedPawn.NetworkObjectId} (Dono: {capturedPawn.OwnerClientId}, Cor: {capturedPawn.PawnColor}) no GlobalTileID {targetGlobalTileId}.");
+                Debug.Log($"[Server PC {this.OwnerClientId}] Capturando peão {capturedPawn.NetworkObjectId} (Dono: {capturedPawn.OwnerClientId}, Cor: {capturedPawn.OwnerPlayerColor.Value}) no GlobalTileID {targetGlobalTileId}.");
                 PlayerController capturedPawnOwnerPC = GetPlayerControllerForOwner(capturedPawn.OwnerClientId);
                 if (capturedPawnOwnerPC == null)
                 {

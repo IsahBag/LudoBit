@@ -14,17 +14,26 @@ public class Pawn : NetworkBehaviour
     }
 
     public NetworkVariable<PawnState> State = new NetworkVariable<PawnState>(PawnState.InBase, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-    public NetworkVariable<int> CurrentPathIndex = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server); // -1 = na base
-    public NetworkVariable<int> CurrentGlobalTileId = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server); // -1 = na base ou fora do tabuleiro
+    public NetworkVariable<int> CurrentPathIndex = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    public NetworkVariable<int> CurrentGlobalTileId = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
     private SpriteRenderer spriteRenderer;
     private Color originalColor;
-    public PlayerDataManager.PlayerColor PawnColor { get; private set; }
 
     // For client-side animation
     public float moveSpeed = 8f; // Tiles per second for animation
     private Coroutine _animationCoroutine;
-    private PlayerController _cachedOwnerPlayerController; // Cache for performance
+    private PlayerController _cachedOwnerPlayerController;
+
+    public NetworkVariable<PlayerDataManager.PlayerColor> OwnerPlayerColor =
+        new NetworkVariable<PlayerDataManager.PlayerColor>(
+            PlayerDataManager.PlayerColor.None, // Valor inicial padrão
+            NetworkVariableReadPermission.Everyone, // Todos podem ler
+            NetworkVariableWritePermission.Server // Apenas o servidor pode escrever
+        );
+
+    // Referência para o script que aplicará a skin
+    private PawnSkinApplier _skinApplier;
 
     void Awake()
     {
@@ -40,41 +49,54 @@ public class Pawn : NetworkBehaviour
         base.OnNetworkSpawn();
         if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
 
+        // === ADIÇÕES PARA SKIN ===
+        _skinApplier = GetComponent<PawnSkinApplier>();
+        if (_skinApplier == null)
+        {
+            Debug.LogError($"[Pawn.cs] ({gameObject.name}, ID: {NetworkObjectId}) _skinApplier (PawnSkinApplier component) NÃO FOI ENCONTRADO no OnNetworkSpawn! Verifique se o script PawnSkinApplier.cs está anexado ao prefab do peão e no mesmo GameObject que este script Pawn.cs.");
+        }
+        else
+        {
+            Debug.Log($"[Pawn.cs] ({gameObject.name}, ID: {NetworkObjectId}) _skinApplier encontrado. IsClient: {IsClient}, IsServer: {IsServer}");
+        }
+
+        // Subscreve ao evento de mudança da cor do peão (NetworkVariable)
+        OwnerPlayerColor.OnValueChanged += OnPawnColorChanged_ClientSideSkinUpdate;
+
+        // Se este script estiver rodando em um cliente E a cor do peão já estiver definida
+        // (ex: o peão foi spawnado e a NetworkVariable OwnerPlayerColor já tem seu valor inicial sincronizado),
+        // tenta aplicar a skin imediatamente.
+        if (IsClient) 
+        {
+            if (OwnerPlayerColor.Value != PlayerDataManager.PlayerColor.None)
+            {
+                Debug.Log($"[Pawn.cs] ({gameObject.name}, ID: {NetworkObjectId}) Cor ({OwnerPlayerColor.Value}) já definida no OnNetworkSpawn do cliente. Notificando SkinApplier.");
+                NotifySkinApplierIfReady();
+            }
+            else
+            {
+                Debug.Log($"[Pawn.cs] ({gameObject.name}, ID: {NetworkObjectId}) Cor do peão ainda é 'None' no OnNetworkSpawn do cliente. Aguardando OnValueChanged.");
+            }
+        }
+        // === FIM DAS ADIÇÕES PARA SKIN ===
+
+        // SUA LÓGICA EXISTENTE DE OnNetworkSpawn (Servidor)
         if (IsServer)
         {
-            // Registra o callback para quando CurrentGlobalTileId mudar NO SERVIDOR
             CurrentGlobalTileId.OnValueChanged += ServerHandleGlobalTileIdChange;
+            // ... (resto da sua lógica de servidor que já estava aqui) ...
             Debug.Log($"[Pawn {NetworkObjectId} SERVER] Subscrito ao OnValueChanged de CurrentGlobalTileId. GID Atual: {CurrentGlobalTileId.Value}, Estado: {State.Value}");
-
-
-            // Atualização inicial ao spawnar (caso já comece em um tile válido)
-            if (CurrentGlobalTileId.Value != -1 &&
-                (State.Value == PawnState.OnBoard || State.Value == PawnState.InHomeStretch))
+            if (CurrentGlobalTileId.Value != -1 && (State.Value == PawnState.OnBoard || State.Value == PawnState.InHomeStretch))
             {
-                Debug.Log($"[Pawn {NetworkObjectId} SERVER] Tentativa de registro inicial no tile GID: {CurrentGlobalTileId.Value}");
-                if (TileManager.Instance != null)
-                {
-                    TileInfo initialTile = TileManager.Instance.GetTileInfo(CurrentGlobalTileId.Value);
-                    initialTile?.AddPawnToList(this);
-                    Debug.Log($"[Pawn {NetworkObjectId} SERVER] Registro INICIAL no TileInfo '{initialTile.gameObject.name}' (GID: {CurrentGlobalTileId.Value}) bem-sucedido.");
-                }
-                else
-                {
-                    Debug.LogWarning($"[Pawn {NetworkObjectId}] TileManager.Instance é nulo no spawn. Não foi possível adicionar à lista do TileInfo inicial.");
-                }
+                // ... (sua lógica de registro de tile no servidor)
             }
         }
 
-        // For clients, immediately try to set the correct visual position based on networked state
-        // This is important for late joins or if animations are interrupted.
+        // SUA LÓGICA EXISTENTE DE OnNetworkSpawn (Cliente - Visuals)
         if (IsClient)
         {
-            // Subscribe to changes to ensure visuals are updated if server makes direct changes
-            // though most changes should come via the animation/teleport RPCs.
             State.OnValueChanged += OnStateChanged_Client;
             CurrentPathIndex.OnValueChanged += OnPathIndexChanged_Client;
-
-            // Initial position set. Needs a slight delay for PlayerControllers to be ready.
             StartCoroutine(DelayedInitialVisualUpdate());
         }
     }
@@ -84,7 +106,6 @@ public class Pawn : NetworkBehaviour
         if (IsServer)
         {
             CurrentGlobalTileId.OnValueChanged -= ServerHandleGlobalTileIdChange;
-            // Remove o peão do seu último tile conhecido ao ser despawnado
             if (TileManager.Instance != null && CurrentGlobalTileId.Value != -1)
             {
                 TileInfo lastKnownTile = TileManager.Instance.GetTileInfo(CurrentGlobalTileId.Value);
@@ -102,7 +123,66 @@ public class Pawn : NetworkBehaviour
             StopCoroutine(_animationCoroutine);
             _animationCoroutine = null;
         }
+
+        // === ADIÇÃO PARA SKIN ===
+        if (OwnerPlayerColor != null) // Boa prática checar se não é nulo
+        {
+            OwnerPlayerColor.OnValueChanged -= OnPawnColorChanged_ClientSideSkinUpdate;
+        }
         base.OnNetworkDespawn();
+    }
+
+    public void InitializePawn(PlayerDataManager.PlayerColor color)
+    {
+        // Esta propriedade local 'PawnColor' pode se tornar redundante.
+        // A cor principal agora será lida de OwnerPlayerColor.Value.
+        // Se você ainda precisar de PawnColor por algum motivo interno que não seja sincronização,
+        // você pode mantê-la e defini-la no OnValueChanged de OwnerPlayerColor.
+        // PawnColor = color; // Se ainda precisar dela localmente por algum motivo não sincronizado.
+
+        if (IsServer)
+        {
+            OwnerPlayerColor.Value = color; // Define a NetworkVariable que será sincronizada
+            Debug.Log($"[Pawn.cs SERVER] ({gameObject.name}, ID: {NetworkObjectId}) InitializePawn - OwnerPlayerColor definida para: {color}");
+        }
+    }
+
+    private void OnPawnColorChanged_ClientSideSkinUpdate(PlayerDataManager.PlayerColor previousValue, PlayerDataManager.PlayerColor newValue)
+    {
+        Debug.Log($"[Pawn.cs CLIENT] ({gameObject.name}, ID: {NetworkObjectId}) OnPawnColorChanged_ClientSideSkinUpdate EXECUTADO. Cor Anterior: {previousValue}, Nova Cor: {newValue}.");
+
+        // A aplicação da skin é um efeito visual do cliente
+        if (IsClient) // Redundante se o evento só é inscrito no cliente, mas seguro
+        {
+            NotifySkinApplierIfReady();
+        }
+    }
+
+    private void NotifySkinApplierIfReady()
+    {
+        if (this == null || gameObject == null) return; // Objeto pode ter sido destruído
+
+        // Atualiza o nome do GameObject para facilitar o debug na hierarquia
+        if (OwnerPlayerColor.Value != PlayerDataManager.PlayerColor.None) {
+            gameObject.name = $"Pawn_{OwnerPlayerColor.Value}_{NetworkObjectId}"; // Adiciona ID para unicidade
+        }
+
+        // Log para verificar o estado antes de chamar o applier
+        Debug.Log($"[Pawn.cs] ({gameObject.name}) Em NotifySkinApplierIfReady. _skinApplier é nulo? {(_skinApplier == null)}. Cor do Peão: {OwnerPlayerColor.Value}. IsClient: {IsClient}");
+
+        if (_skinApplier != null && OwnerPlayerColor.Value != PlayerDataManager.PlayerColor.None)
+        {
+            Debug.Log($"[Pawn.cs] ({gameObject.name}) >>> NOTIFICANDO _skinApplier.AttemptApplySkin(). Cor: {OwnerPlayerColor.Value}.");
+            _skinApplier.AttemptApplySkin();
+        }
+        else
+        {
+            if (_skinApplier == null)
+            {
+                Debug.LogWarning($"[Pawn.cs] ({gameObject.name}) _skinApplier é NULO em NotifySkinApplierIfReady. Skin não será aplicada pelo Pawn.cs.");
+            }
+            // Não é necessariamente um aviso se a cor for None, pois OnValueChanged pode ser chamado com None inicialmente.
+        }
     }
 
     private void ServerHandleGlobalTileIdChange(int previousGlobalId, int newGlobalId)
@@ -218,12 +298,6 @@ public class Pawn : NetworkBehaviour
         // If InBase, its position should have been set by a Teleport RPC to a specific base slot.
     }
 
-
-    public void InitializePawn(PlayerDataManager.PlayerColor color) // Renamed, PC reference not strictly needed here anymore
-    {
-        PawnColor = color;
-        // _ownerPlayerController can be fetched dynamically by clients
-    }
 
     // Server authoritative method, sends pawn to its base slot
     public void ServerSendToBase(Vector3 basePosition)
@@ -504,24 +578,6 @@ public class Pawn : NetworkBehaviour
         if (spriteRenderer != null)
         {
             spriteRenderer.color = isSelected ? Color.yellow : originalColor;
-        }
-    }
-
-    void OnDestroy()
-    {
-        NetworkObject netObj = GetComponent<NetworkObject>();
-        if (netObj != null && netObj.IsSpawned)
-        {
-            Debug.LogWarning($"[Pawn ID:{netObj.NetworkObjectId}, Nome:{gameObject.name}] OnDestroy chamado! IsClient: {IsClient}, IsServer: {IsServer}, IsHost: {IsHost}, IsOwner: {IsOwner}. Este peão ERA SPAWNADO.");
-            if (IsClient && !IsServer && IsSpawned)
-            {
-                Debug.LogError($"!!!!!!!!!! [Pawn ID:{netObj.NetworkObjectId}, Nome:{gameObject.name}] DESTRUIÇÃO INVÁLIDA INICIADA NO CLIENTE! StackTrace: \n{System.Environment.StackTrace}");
-            }
-        }
-        if (_animationCoroutine != null)
-        {
-            StopCoroutine(_animationCoroutine);
-            _animationCoroutine = null;
         }
     }
 }

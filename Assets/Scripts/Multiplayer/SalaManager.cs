@@ -21,7 +21,7 @@ public class SalaManager : NetworkBehaviour
     public Button botaoSkinProxima;
     
     // Lista de nomes das skins disponíveis (correspondem aos nomes das pastas em Resources/Skins)
-    private List<string> availableSkinNames = new List<string> { "Standard", "HarryPotter", "StarWars" };
+    private List<string> availableSkinNames = new List<string> { "Standard", "Jungle", "HarryPotter", "StarWars" };
     private int currentSkinIndex = 0;
     private string selectedSkinName;
 
