@@ -9,11 +9,11 @@
     <h1 class="mb-4">Editar Compra</h1>
     <form method="post">
         <div class="mb-3">
-            <label for="ID_Item" class="form-label">Tema</label>
-            <select class="form-select" name="ID_Item" id="ID_Item">
-                {% for id_item, nome_item in itens %}
-                    <option value="{{ id_item }}" {% if compra['ID_Item'] == id_item %}selected{% endif %}>
-                        {{ nome_item }} (ID {{ id_item }})
+            <label for="ID_Pacote" class="form-label">Tema</label>
+            <select class="form-select" name="ID_Pacote" id="ID_Pacote">
+                {% for id_pacote, nome_pacote in pacotes %}
+                    <option value="{{ id_pacote }}" {% if compra['ID_Pacote'] == id_pacote %}selected{% endif %}>
+                        {{ nome_pacote }} (ID {{ id_pacote }})
                     </option>
                 {% endfor %}
             </select>

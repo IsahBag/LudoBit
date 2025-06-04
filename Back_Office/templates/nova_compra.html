@@ -9,11 +9,11 @@
     <h1 class="mb-4">Nova Compra</h1>
     <form method="post">
         <div class="mb-3">
-            <label for="Id_Skin" class="form-label">Tema:</label>
-            <select class="form-select" id="Id_Skin" name="Id_Skin">
+            <label for="Id_Pacote" class="form-label">Pacote:</label>
+            <select class="form-select" id="Id_Pacote" name="Id_Pacote">
                 <option value="">-- Selecione um tema --</option>
-                {% for skin in skins %}
-                    <option value="{{ skin[0] }}">{{ skin[0] }} - {{ skin[1] }}</option>
+                {% for pacote in pacotes %}
+                    <option value="{{ pacote[0] }}">{{ pacote[0] }} - {{ pacote[1] }}</option>
                 {% endfor %}
             </select>
         </div>
