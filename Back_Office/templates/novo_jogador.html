@@ -8,17 +8,48 @@
 <body class="container py-5">
     <h1 class="mb-4">Novo Jogador</h1>
     <form method="post">
-        <div class="mb-3"><label>Nome de Usuário:</label><input type="text" name="NomeUsuario" class="form-control" required></div>
-        <div class="mb-3"><label>Email:</label><input type="email" name="Email" class="form-control" required></div>
-        <div class="mb-3"><label>Senha:</label><input type="password" name="Senha" class="form-control" required></div>
         <div class="mb-3">
-            <label for="Id_Skin" class="form-label">Tema:</label>
-            <select class="form-select" id="Id_Skin" name="Id_Skin">
-                <option value="">-- Selecione um tema --</option>
-                {% for skin in skins %}
-                    <option value="{{ skin[0] }}">{{ skin[0] }} - {{ skin[1] }}</option>
-                {% endfor %}
-            </select>
+            <label>Nome de Usuário:</label>
+            <input type="text" name="NomeUsuario" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label>Email:</label>
+            <input type="email" name="Email" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label>Senha:</label>
+            <input type="password" name="Senha" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <div class="mb-3">
+                <label for="Id_Tabuleiro" class="form-label">Tabuleiro:</label>
+                <select class="form-select" id="Id_Tabuleiro" name="Id_Tabuleiro">
+                    <option value="">-- Selecione um tabuleiro --</option>
+                    {% for id_tab, nome_tab in tabuleiros %}
+                        <option value="{{ id_tab }}">{{ nome_tab }} (ID {{ id_tab }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="mb-3">
+                <label for="Id_Peao" class="form-label">Peão:</label>
+                <select class="form-select" id="Id_Peao" name="Id_Peao">
+                    <option value="">-- Selecione um peão --</option>
+                    {% for id_peao, nome_peao in peoes %}
+                        <option value="{{ id_peao }}">{{ nome_peao }} (ID {{ id_peao }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="mb-3">
+                <label for="Id_Dado" class="form-label">Dado:</label>
+                <select class="form-select" id="Id_Dado" name="Id_Dado">
+                    <option value="">-- Selecione um dado --</option>
+                    {% for id_dado, nome_dado in dados %}
+                        <option value="{{ id_dado }}">{{ nome_dado }} (ID {{ id_dado }})</option>
+                    {% endfor %}
+                </select>
+            </div>
         </div>
         <div class="mb-3">
             <label>Tipo de Usuário:</label>
@@ -27,11 +58,26 @@
                 <option value="admin">admin</option>
             </select>
         </div>
-        <div class="mb-3"><label>Imagem do Usuário (ID):</label><input type="text" name="ImagemUsuario" class="form-control"></div>
-        <div class="mb-3"><label>Moedas:</label><input type="number" name="Moedas" class="form-control" value="0"></div>
-        <div class="mb-3"><label>Gemas:</label><input type="number" name="Gemas" class="form-control" value="0"></div>
-        <div class="mb-3"><label>Partidas:</label><input type="number" name="Partidas" class="form-control" value="0"></div>
-        <div class="mb-3"><label>Vitórias:</label><input type="number" name="Vitorias" class="form-control" value="0"></div>
+        <div class="mb-3">
+            <label>Imagem do Usuário (ID):</label>
+            <input type="text" name="ImagemUsuario" class="form-control">
+        </div>
+        <div class="mb-3">
+            <label>Moedas:</label>
+            <input type="number" name="Moedas" class="form-control" value="0">
+        </div>
+        <div class="mb-3">
+            <label>Gemas:</label>
+            <input type="number" name="Gemas" class="form-control" value="0">
+        </div>
+        <div class="mb-3">
+            <label>Partidas:</label>
+            <input type="number" name="Partidas" class="form-control" value="0">
+        </div>
+        <div class="mb-3">
+            <label>Vitórias:</label>
+            <input type="number" name="Vitorias" class="form-control" value="0">
+        </div>
         <button type="submit" class="btn btn-success">Salvar</button>
         <a href="/listar_jogadores" class="btn btn-secondary">Cancelar</a>
     </form>

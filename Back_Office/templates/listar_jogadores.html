@@ -51,7 +51,9 @@
                 <th>ID</th>
                 <th>Nome de Usuário</th>
                 <th>Email</th>
-                <th>Tema (ID)</th>
+                <th>Tabuleiro (ID)</th>
+                <th>Dado (ID)</th>
+                <th>Peão (ID)</th>                
                 <th>Tipo de usuário</th>
                 <th>Data de cadastro</th>
                 <th>Imagem do Usuário (ID)</th>
@@ -69,13 +71,15 @@
                 <td>{{ jogador.ID_Jogador }}</td>
                 <td>{{ jogador.NomeUsuario }}</td>
                 <td>{{ jogador.Email }}</td>
-                <td>{{ jogador.Id_Skin }}</td>
+                <td>{{ jogador.ID_Tabuleiro_Equipado }}</td>
+                <td>{{ jogador.ID_Dado_Equipado }}</td>
+                <td>{{ jogador.ID_Peao_Equipado }}</td>
                 <td>{{ jogador.Tipo_User }}</td>
                 <td>{{ jogador.DataCadastro | format_datetime }}</td>
                 <td>{{ jogador.ImagemUsuario }}</td>
                 <td>{{ jogador.Moedas }}</td>
                 <td>{{ jogador.Gemas }}</td>
-                <td>{{ jogador.Partidas }}</td>
+                <td>{{ jogador.PartidasJogadas }}</td>
                 <td>{{ jogador.Vitorias }}</td>
                 <td>{{ jogador.UltimoLogin | format_datetime }}</td>
                 <td>
