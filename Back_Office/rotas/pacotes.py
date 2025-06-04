@@ -1,10 +1,21 @@
 from flask import Flask, request, jsonify, render_template, redirect, session, url_for, flash, Blueprint
 from pymssql import IntegrityError
 from db_connection import get_connection
+import requests
 import json
 import os
+import base64
 
 pacotes_bp = Blueprint('pacotes', __name__)
+
+# Obter o id da categoria
+def obter_id_categoria(nome_categoria):
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT ID_Categoria FROM Categoria WHERE Nome_Categoria = %s", (nome_categoria,))
+    id_categoria = cursor.fetchone()[0]
+    conn.close()
+    return id_categoria
 
 # ----------- ROTAS PARA LISTAGEM ----------- #
 
@@ -12,323 +23,284 @@ pacotes_bp = Blueprint('pacotes', __name__)
 @pacotes_bp.route('/listar_pacotes')
 #@admin_required
 def listar_pacotes():
-    categoria = request.args.get('categoria')
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM Pacote")
+    colunas = [column[0] for column in cursor.description]
+    pacotes = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+    conn.close()
+    return render_template('listar_pacotes.html', pacotes=pacotes)
+
+# Rota para detalhar pacote e mostrar todos os itens vinculados ao pacote
+@pacotes_bp.route('/detalhes_pacote/<int:id>', methods=['GET', 'POST'])
+def detalhes_pacote(id):
     conn = get_connection()
     cursor = conn.cursor(as_dict=True)
 
-    if categoria:
-        consulta = """
-            SELECT DISTINCT p.* FROM Pacote p
-            LEFT JOIN Peao pe ON p.ID_Pacote = pe.ID_Pacote AND %s = 'Peao'
-            LEFT JOIN Tabuleiro t ON p.ID_Pacote = t.ID_Pacote AND %s = 'Tabuleiro'
-            LEFT JOIN Dado d ON p.ID_Pacote = d.ID_Pacote AND %s = 'Dado'
-            WHERE (%s = 'Peao' AND pe.ID_Peao IS NOT NULL)
-               OR (%s = 'Tabuleiro' AND t.ID_Tabuleiro IS NOT NULL)
-               OR (%s = 'Dado' AND d.ID_Dado IS NOT NULL)
-        """
-        cursor.execute(consulta, (categoria, categoria, categoria, categoria, categoria, categoria))
-    else:
-        cursor.execute("SELECT * FROM Pacote")
+    # Buscar informações do pacote
+    cursor.execute("SELECT * FROM Pacote WHERE ID_Pacote = %s", (id,))
+    pacote = cursor.fetchone()
 
-    pacotes = cursor.fetchall()
-    cursor.close()
+    # Buscar peões
+    cursor.execute("SELECT * FROM Peao WHERE ID_Pacote = %s", (id,))
+    peoes = cursor.fetchall()
+
+    # Buscar tabuleiro
+    cursor.execute("SELECT * FROM Tabuleiro WHERE ID_Pacote = %s", (id,))
+    tabuleiro = cursor.fetchone()
+
+    # Buscar dado
+    cursor.execute("SELECT * FROM Dado WHERE ID_Pacote = %s", (id,))
+    dado = cursor.fetchone()
+
     conn.close()
-    
-    return render_template('listar_pacotes.html', pacotes=pacotes, categoria_selecionada=categoria)
-
-# Rota para listar Peões
-@pacotes_bp.route('/pacotes/peoes')
-#@admin_required
-def listar_peoes():
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        SELECT p.ID_Peao, p.Cor_Peao, p.Url_Peao, pacote.Nome AS Nome_Pacote
-        FROM Peao p
-        JOIN Pacote pacote ON p.ID_Pacote = pacote.ID_Pacote
-    """)
-    colunas = [column[0] for column in cursor.description]
-    peoes = [dict(zip(colunas, row)) for row in cursor.fetchall()]
-    conn.close()
-    return render_template('pacotes/listar_peoes.html', peoes=peoes)
-
-# Rota para listar Tabuleiros
-@pacotes_bp.route('/pacotes/tabuleiros')
-#@admin_required
-def listar_tabuleiros():
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        SELECT t.ID_Tabuleiro, t.Url_Tabuleiro, pacote.Nome AS Nome_Pacote
-        FROM Tabuleiro t
-        JOIN Pacote pacote ON t.ID_Pacote = pacote.ID_Pacote
-    """)
-    colunas = [column[0] for column in cursor.description]
-    tabuleiros = [dict(zip(colunas, row)) for row in cursor.fetchall()]
-    conn.close()
-    return render_template('pacotes/listar_tabuleiros.html', tabuleiros=tabuleiros)
-
-# Rota para listar Dados
-@pacotes_bp.route('/pacotes/dados')
-#@admin_required
-def listar_dados():
-    conn = get_connection()
-    cursor = conn.cursor()
-    cursor.execute("""
-        SELECT d.ID_Dado, d.Url_Face_1, d.Url_Face_2, d.Url_Face_3, d.Url_Face_4, d.Url_Face_5, d.Url_Face_6, pacote.Nome AS Nome_Pacote
-        FROM Dado d
-        JOIN Pacote pacote ON d.ID_Pacote = pacote.ID_Pacote
-    """)
-    colunas = [column[0] for column in cursor.description]
-    dados = [dict(zip(colunas, row)) for row in cursor.fetchall()]
-    conn.close()
-    return render_template('pacotes/listar_dados.html', dados=dados)
-
+    return render_template('detalhes_pacote.html', pacote=pacote, peoes=peoes, tabuleiro=tabuleiro, dado=dado)
 
 # ----------- ROTAS PARA CRIAÇÃO ----------- #
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-@pacotes_bp.route('/novo_tema', methods=['GET', 'POST'])
+@pacotes_bp.route("/novo_pacote", methods=["GET", "POST"])
 #@admin_required
-def novo_tema():
-    if request.method == 'POST':
-        dados = request.form
-        arquivos = request.files
-        # Upload de cada imagem
-        url_tabuleiro = upload_para_imgur(arquivos.get('tabuleiro'))
-        url_peca_vermelha = upload_para_imgur(arquivos.get('peca_vermelha'))
-        url_peca_azul = upload_para_imgur(arquivos.get('peca_azul'))
-        url_peca_verde = upload_para_imgur(arquivos.get('peca_verde'))
-        url_peca_amarela = upload_para_imgur(arquivos.get('peca_amarela'))
-        url_dado_1 = upload_para_imgur(arquivos.get('dado_1'))
-        url_dado_2 = upload_para_imgur(arquivos.get('dado_2'))
-        url_dado_3 = upload_para_imgur(arquivos.get('dado_3'))
-        url_dado_4 = upload_para_imgur(arquivos.get('dado_4'))
-        url_dado_5 = upload_para_imgur(arquivos.get('dado_5'))
-        url_dado_6 = upload_para_imgur(arquivos.get('dado_6'))
-        # Aqui você pode:
-        # 1. Guardar todos os links num dicionário ou JSON
-        # 2. Inserir no banco como um campo 'Imagem' (coluna atual) ou criar novas colunas
-        imagens_json = {
-            "tabuleiro": url_tabuleiro,
-            "pecas": {
-                "vermelha": url_peca_vermelha,
-                "azul": url_peca_azul,
-                "verde": url_peca_verde,
-                "amarela": url_peca_amarela
-            },
-            "dados": {
-                "1": url_dado_1,
-                "2": url_dado_2,
-                "3": url_dado_3,
-                "4": url_dado_4,
-                "5": url_dado_5,
-                "6": url_dado_6
-            }
-        }
+def novo_pacote():
+    if request.method == "POST":
+        nome = request.form["nome"]
+        descricao = request.form["descricao"]
+        eh_gratis = "eh_gratis" in request.form
+        valor_moedas = request.form.get("valor_moedas", type=int, default=0)
+        valor_gemas = request.form.get("valor_gemas", type=int, default=0)
 
-        import json
-        imagens_serializadas = json.dumps(imagens_json)  # armazenar como string no campo 'Imagem'
+        url_tabuleiro = request.form.get("url_tabuleiro", "").strip()
+        peoes = {
+            cor: request.form.get(f"url_peao_{cor}", "").strip() for cor in ["vermelho", "verde", "amarelo", "azul"]
+        }
+        dados = [request.form.get(f"url_face_{i}", "").strip() for i in range(1, 7)]
 
         conn = get_connection()
         cursor = conn.cursor()
-        cursor.execute("""
-            INSERT INTO Itens (Nome, Descricao, Imagem, EhGratis, ValorMoedas, ValorGemas)
-            VALUES (%s, %s, %s, %s, %s, %s)
-        """, (
-            dados['Nome'],
-            dados['Descricao'],
-            imagens_serializadas,
-            int(dados.get('EhGratis', 0)),
-            int(dados.get('ValorMoedas', 0)),
-            int(dados.get('ValorGemas', 0))
-        ))
-        conn.commit()
-        cursor.execute("SELECT * FROM Itens")
-        colunas = [column[0] for column in cursor.description]
-        itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
-        conn.close()
-        return render_template('listar_temas.html', itens=itens, mensagem="Tema criado com sucesso!", tipo="success")
-    return render_template('novo_tema.html')
 
-# Rota para editar tema
-@pacotes_bp.route('/editar_tema/<int:id>', methods=['GET', 'POST'])
+        try:
+            # Inserir o pacote
+            cursor.execute("""
+                INSERT INTO Pacote (Nome, Descricao, EhGratis, ValorMoedas, ValorGemas)
+                OUTPUT INSERTED.Id_Pacote
+                VALUES (%s, %s, %s, %s, %s)
+            """, (nome, descricao, eh_gratis, valor_moedas, valor_gemas))
+            id_pacote = cursor.fetchone()[0]
+
+            # TABULEIRO: ID_Categoria = 2
+            if url_tabuleiro:
+                cursor.execute("""
+                    INSERT INTO Tabuleiro (Id_Pacote, URL_Tabuleiro, ID_Categoria)
+                    VALUES (%s, %s, %s)
+                """, (id_pacote, url_tabuleiro, 2))
+
+            # PEAO: ID_Categoria = 1
+            if any(peoes.values()):
+                for cor, url in peoes.items():
+                    if url:
+                        cursor.execute("""
+                            INSERT INTO Peao (Id_Pacote, Cor_Peao, URL_Peao, ID_Categoria)
+                            VALUES (%s, %s, %s, %s)
+                        """, (id_pacote, cor, url, 1))
+
+            # DADO: ID_Categoria = 3
+            # Inserir dado (com 6 faces em uma linha)
+            if all(dados):  # Garante que todas as 6 URLs foram preenchidas
+                cursor.execute("""
+                    INSERT INTO Dado (Id_Pacote, URL_Face_1, URL_Face_2, URL_Face_3, URL_Face_4, URL_Face_5, URL_Face_6, ID_Categoria)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                """, (id_pacote, *dados, 3))
+            else:
+                print("Alguma face do dado está vazia. Dados não inseridos.")
+
+            conn.commit()
+            return redirect("/listar_pacotes")
+
+        except Exception as e:
+            conn.rollback()
+            import traceback
+            print("ERRO AO CRIAR PACOTE:")
+            traceback.print_exc()
+            return f"Erro ao criar pacote: {str(e)}", 500
+
+        finally:
+            conn.close()
+
+    return render_template("novo_pacote.html", pacote={}, tabuleiro={}, peoes={}, dados=[{}]*6)
+
+# ----------- ROTAS PARA EDIÇÃO ----------- #
+
+@pacotes_bp.route("/editar_pacote/<int:id>", methods=["GET", "POST"])
 #@admin_required
-def editar_tema(id):
-    conn   = get_connection()
-    cursor = conn.cursor()
-    if request.method == 'POST':
-        dados    = request.form
-        arquivos = request.files
-        # --- 1. Carrega o JSON com as URLs já existentes (vem num campo hidden) ---
-        imagens_json = json.loads(dados.get('imagens_existentes', '{}'))
-        # --- 2. Atualiza o JSON somente se o usuário escolher um novo arquivo ---
-        campos = [
-            'tabuleiro', 'peca_vermelha', 'peca_azul', 'peca_verde', 'peca_amarela',
-            'dado_1', 'dado_2', 'dado_3', 'dado_4', 'dado_5', 'dado_6'
-        ]
-        for campo in campos:
-            arquivo = arquivos.get(campo)
-            if arquivo and arquivo.filename:                 # usuário enviou novo arquivo
-                url = upload_para_imgur(arquivo)
-                if url:                                      # só atualiza se o upload deu certo
-                    if campo.startswith('peca_'):
-                        cor = campo.split('_')[1]            # vermelho/azul/…
-                        imagens_json.setdefault('pecas', {})[cor] = url
-                    elif campo.startswith('dado_'):
-                        face = campo.split('_')[1]           # 1…6
-                        imagens_json.setdefault('dados', {})[face] = url
-                    else:                                    # tabuleiro
-                        imagens_json['tabuleiro'] = url
+def editar_pacote(id):
+    conn = get_connection()
+    cursor = conn.cursor(as_dict=True)
 
-        imagens_serializadas = json.dumps(imagens_json)
-        # --- 3. Atualiza o restante dos campos ---
+    if request.method == "POST":
+        nome = request.form["nome"]
+        descricao = request.form["descricao"]
+        eh_gratis = "eh_gratis" in request.form
+        valor_moedas = request.form.get("valor_moedas", type=int, default=0)
+        valor_gemas = request.form.get("valor_gemas", type=int, default=0)
+        url_tabuleiro = request.form["url_tabuleiro"]
+
+        peoes = {
+            cor: request.form.get(f"url_peao_{cor}") for cor in ["vermelho", "verde", "amarelo", "azul"]
+        }
+
+        dados = [request.form.get(f"url_face_{i}") for i in range(1, 7)]
+
+        # Atualizar Pacote
         cursor.execute("""
-            UPDATE Itens SET
-                Nome         = %s,
-                Descricao    = %s,
-                Imagem       = %s,
-                EhGratis     = %s,
-                ValorMoedas  = %s,
-                ValorGemas = %s
-            WHERE ID_Item = %s
-        """, (
-            dados['Nome'],
-            dados['Descricao'],
-            imagens_serializadas,
-            int(dados.get('EhGratis', 0)),
-            int(dados.get('ValorMoedas', 0)),
-            int(dados.get('ValorGemas', 0)),
-            id
-        ))
-        conn.commit()
-        # Lista atualizada
-        cursor.execute("SELECT * FROM Itens")
-        colunas = [c[0] for c in cursor.description]
-        itens   = [dict(zip(colunas, r)) for r in cursor.fetchall()]
-        conn.close()
-        return render_template(
-            'listar_temas.html',
-            itens=itens,
-            mensagem="Tema atualizado com sucesso!",
-            tipo="success"
-        )
-    # ----- GET: carrega dados para o formulário -----
-    cursor.execute("SELECT * FROM Itens WHERE ID_Item = %s", (id,))
-    colunas = [c[0] for c in cursor.description]
-    item    = dict(zip(colunas, cursor.fetchone()))
-    conn.close()
-    # Converte o JSON de imagens para dicionário (ou {} se vazio)
-    imagens = json.loads(item.get('Imagem') or '{}')
-    return render_template('editar_tema.html', item=item, imagens=imagens)
+            UPDATE Pacote
+            SET Nome=%s, Descricao=%s, EhGratis=%s, ValorMoedas=%s, ValorGemas=%s
+            WHERE Id=%s
+        """, (nome, descricao, eh_gratis, valor_moedas, valor_gemas, id))
 
+        # Atualizar Tabuleiro
+        cursor.execute("UPDATE Tabuleiro SET URL_Imagem=%s WHERE Id_Pacote=%s", (url_tabuleiro, id))
+
+        # Atualizar Peões
+        for cor, url in peoes.items():
+            cursor.execute("""
+                UPDATE Peao SET URL_Imagem=%s
+                WHERE Id_Pacote=%s AND Cor=%s
+            """, (url, id, cor))
+
+        # Atualizar Dados
+        for i, url in enumerate(dados, 1):
+            cursor.execute("""
+                UPDATE Dado SET URL_Imagem=%s
+                WHERE Id_Pacote=%s AND Numero=%s
+            """, (url, id, i))
+
+        conn.commit()
+        conn.close()
+        return redirect("/listar_pacotes")
+
+    # Se for GET, carrega os dados do pacote
+    cursor.execute("SELECT * FROM Pacote WHERE Id_Pacote=%s", (id,))
+    pacote = cursor.fetchone()
+
+    cursor.execute("SELECT * FROM Tabuleiro WHERE Id_Pacote=%s", (id,))
+    tabuleiro = cursor.fetchone() or {}
+
+    cursor.execute("SELECT * FROM Peao WHERE Id_Pacote=%s", (id,))
+    peao_rows = cursor.fetchall()
+    peoes = {peao["Cor"]: peao for peao in peao_rows}
+
+    cursor.execute("SELECT * FROM Dado WHERE Id_Pacote=%s", (id,))
+    dados = cursor.fetchall()
+
+    conn.close()
+
+    return render_template("editar_pacote.html", pacote=pacote, tabuleiro=tabuleiro, peoes=peoes, dados=dados)
 
 # ----------- ROTAS PARA EXCLUSÃO ----------- #
     
-# Rota para excluir tema
-@pacotes_bp.route('/deletar_tema/<int:id>', methods=['POST'])
+# Rota para excluir o pacote
+@pacotes_bp.route('/deletar_pacote/<int:id>', methods=['POST'])
 #@admin_required
-def deletar_tema(id):
+def deletar_pacote(id):
     conn = get_connection()
     cursor = conn.cursor()
 
-    # Verificar se o item está relacionado com alguma compra
-    cursor.execute("SELECT COUNT(*) FROM Compra WHERE ID_Item = %s", (id,))
-    compras_relacionadas = cursor.fetchone()[0]
-
-    # Verificar se o item está relacionado com algum jogador (por exemplo como skin)
-    cursor.execute("SELECT COUNT(*) FROM Jogadores WHERE ID_Skin = %s", (id,))
-    jogadores_relacionados = cursor.fetchone()[0]
-
-    if compras_relacionadas > 0 or jogadores_relacionados > 0:
-        # Atualizar a lista de itens mesmo sem excluir
-        cursor.execute("SELECT * FROM Itens")
-        colunas = [column[0] for column in cursor.description]
-        itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
-        conn.close()
-
-        mensagem = "❌ Não é possível excluir este tema, pois ele está vinculado a: "
-        if compras_relacionadas > 0:
-            mensagem += "uma ou mais compras"
-        if compras_relacionadas > 0 and jogadores_relacionados > 0:
-            mensagem += " e "
-        if jogadores_relacionados > 0:
-            mensagem += "um ou mais jogadores"
-        mensagem += "."
-
-        return render_template(
-            'listar_temas.html',
-            itens=itens,
-            mensagem=mensagem,
-            tipo="danger"
-        )
-
-    # Buscar as imagens antes de deletar
-    cursor.execute("SELECT Imagem FROM Itens WHERE ID_Item = %s", (id,))
-    row = cursor.fetchone()
-    if row:
-        try:
-            imagens = json.loads(row[0]) if row[0] else {}
-            print("Imagens a serem removidas:", imagens)
-            # Aqui você pode excluir os arquivos, se forem locais
-        except json.JSONDecodeError:
-            print("O campo 'Imagem' não está no formato JSON.")
-
     try:
-        # Tentar deletar o item
-        cursor.execute("DELETE FROM Itens WHERE ID_Item = %s", (id,))
+        # Verificar se o pacote está relacionado com alguma compra
+        cursor.execute("SELECT COUNT(*) FROM Compra WHERE ID_Pacote = %s", (id,))
+        compras_relacionadas = cursor.fetchone()[0]
+
+        # Verificar se algum item do pacote está sendo usado por um jogador
+        jogadores_relacionados = 0
+
+        # Verificar Peões do pacote
+        cursor.execute("SELECT ID_Peao FROM Peao WHERE ID_Pacote = %s", (id,))
+        peaos = [row[0] for row in cursor.fetchall()]
+        if peaos:
+            format_strings = ','.join(['%s'] * len(peaos))
+            cursor.execute(f"SELECT COUNT(*) FROM Jogadores WHERE ID_Peao_Equipado IN ({format_strings})", peaos)
+            jogadores_relacionados += cursor.fetchone()[0]
+
+        # Verificar Tabuleiros do pacote
+        cursor.execute("SELECT ID_Tabuleiro FROM Tabuleiro WHERE ID_Pacote = %s", (id,))
+        tabuleiros = [row[0] for row in cursor.fetchall()]
+        if tabuleiros:
+            format_strings = ','.join(['%s'] * len(tabuleiros))
+            cursor.execute(f"SELECT COUNT(*) FROM Jogadores WHERE ID_Tabuleiro_Equipado IN ({format_strings})", tabuleiros)
+            jogadores_relacionados += cursor.fetchone()[0]
+
+        # Verificar Dados do pacote
+        cursor.execute("SELECT ID_Dado FROM Dado WHERE ID_Pacote = %s", (id,))
+        dados = [row[0] for row in cursor.fetchall()]
+        if dados:
+            format_strings = ','.join(['%s'] * len(dados))
+            cursor.execute(f"SELECT COUNT(*) FROM Jogadores WHERE ID_Dado_Equipado IN ({format_strings})", dados)
+            jogadores_relacionados += cursor.fetchone()[0]
+
+        if compras_relacionadas > 0 or jogadores_relacionados > 0:
+            # Atualizar a lista de pacotes mesmo sem excluir
+            cursor.execute("SELECT * FROM Pacote")
+            colunas = [desc[0] for desc in cursor.description]
+            pacotes = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+            conn.close()
+
+            mensagem = "❌ Não é possível excluir este pacote, pois ele está vinculado a: "
+            if compras_relacionadas > 0:
+                mensagem += "uma ou mais compras"
+            if compras_relacionadas > 0 and jogadores_relacionados > 0:
+                mensagem += " e "
+            if jogadores_relacionados > 0:
+                mensagem += "um ou mais jogadores (itens equipados)"
+            mensagem += "."
+
+            return render_template(
+                'listar_pacotes.html',
+                pacotes=pacotes,
+                mensagem=mensagem,
+                tipo="danger"
+            )
+
+        # Deletar o pacote
+        cursor.execute("DELETE FROM Pacote WHERE ID_Pacote = %s", (id,))
         conn.commit()
 
-        # Atualizar a lista após exclusão
-        cursor.execute("SELECT * FROM Itens")
-        colunas = [column[0] for column in cursor.description]
-        itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+        # Atualizar lista de pacotes
+        cursor.execute("SELECT * FROM Pacote")
+        colunas = [desc[0] for desc in cursor.description]
+        pacotes = [dict(zip(colunas, row)) for row in cursor.fetchall()]
         conn.close()
 
         return render_template(
-            'listar_temas.html',
-            itens=itens,
-            mensagem="Item excluído com sucesso!",
+            'listar_pacotes.html',
+            pacotes=pacotes,
+            mensagem="Pacote excluído com sucesso!",
             tipo="success"
         )
 
     except IntegrityError:
         conn.rollback()
-        cursor.execute("SELECT * FROM Itens")
-        colunas = [column[0] for column in cursor.description]
-        itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+        cursor.execute("SELECT * FROM Pacote")
+        colunas = [desc[0] for desc in cursor.description]
+        pacotes = [dict(zip(colunas, row)) for row in cursor.fetchall()]
         conn.close()
 
         return render_template(
-            'listar_temas.html',
-            itens=itens,
-            mensagem="❌ Não foi possível excluir este tema devido a dependências.",
+            'listar_pacotes.html',
+            pacotes=pacotes,
+            mensagem="❌ Não foi possível excluir este pacote devido a dependências no banco de dados.",
             tipo="danger"
         )
 
     except Exception as e:
         conn.rollback()
-        cursor.execute("SELECT * FROM Itens")
-        colunas = [column[0] for column in cursor.description]
-        itens = [dict(zip(colunas, row)) for row in cursor.fetchall()]
+        cursor.execute("SELECT * FROM Pacote")
+        colunas = [desc[0] for desc in cursor.description]
+        pacotes = [dict(zip(colunas, row)) for row in cursor.fetchall()]
         conn.close()
 
         return render_template(
-            'listar_temas.html',
-            itens=itens,
-            mensagem=f"Erro ao tentar excluir o tema: {str(e)}",
+            'listar_pacotes.html',
+            pacotes=pacotes,
+            mensagem=f"Erro ao tentar excluir o pacote: {str(e)}",
             tipo="danger"
         )
 
@@ -344,6 +316,6 @@ def confirmar_delete_pacote(id):
         conn.close()
         return "Pacote não encontrado", 404
     colunas = [column[0] for column in cursor.description]
-    item = dict(zip(colunas, row))
+    pacote = dict(zip(colunas, row))
     conn.close()
-    return render_template('confirmar_delete_pacote.html', item=item)
+    return render_template('confirmar_delete_pacote.html', pacote=pacote)
