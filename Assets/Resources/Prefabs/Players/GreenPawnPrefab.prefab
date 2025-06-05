@@ -194,3 +194,4 @@ MonoBehaviour:
   pawnSpriteRenderer: {fileID: 7569937803377340740}
   pawnScript: {fileID: 2909176965045086583}
   starWarsPawnScale: 0.15
+  defaultPawnScale: 0.5

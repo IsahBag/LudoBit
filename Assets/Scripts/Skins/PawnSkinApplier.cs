@@ -11,6 +11,9 @@ public class PawnSkinApplier : NetworkBehaviour
     [Tooltip("Fator de escala para aplicar apenas aos peões da skin 'StarWars'. 1 = 100% (normal).")]
     public float starWarsPawnScale = 0.15f;
 
+    [Tooltip("Fator de escala para TODAS as outras skins que não são a 'StarWars'.")]
+    public float defaultPawnScale = 0.20f;
+
     void Awake()
     {
         Debug.Log($"[PawnSkinApplier] AWAKE EXECUTADO para: {gameObject.name}, IsClient: {IsClient}, IsOwner: {IsOwner}");
@@ -88,15 +91,16 @@ public class PawnSkinApplier : NetworkBehaviour
         {
             Debug.Log($"[PawnSkinApplier] ({gameObject.name}) Skin de peão '{themeToApply}' (Cor: {colorString}) aplicada. Nome do Sprite: {loadedSprite.name}");
 
-            if (themeToApply == "StarWars")
+            if (string.Equals(themeToApply, "StarWars", System.StringComparison.InvariantCultureIgnoreCase))
             {
-                // Se a skin for StarWars, aplica a escala customizada
+                // Se a skin for "StarWars", aplica a escala customizada
                 transform.localScale = new Vector3(starWarsPawnScale, starWarsPawnScale, 1f);
             }
             else
             {
-                // Para qualquer outra skin, garante que a escala volte ao normal (100%)
-                transform.localScale = Vector3.one;
+                // Para qualquer outra skin, agora usa a variável de escala padrão
+                transform.localScale = new Vector3(defaultPawnScale, defaultPawnScale, 1f); // Modifique esta linha
+                transform.rotation = Quaternion.identity;
             }
         }
     }
