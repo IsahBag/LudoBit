@@ -231,9 +231,41 @@ public class Pawn : NetworkBehaviour
     private IEnumerator DelayedInitialVisualUpdate()
     {
         // Wait a frame or two to give PlayerControllers a chance to spawn and initialize their paths
-        yield return null;
-        yield return null;
-        UpdateVisualPositionBasedOnNetworkState();
+        yield return null; // Wait a frame for network variables to sync
+        yield return null; // Wait another for PlayerController references to potentially establish
+        if (IsClient) // Visual updates are client-side
+    {
+        if (State.Value == PawnState.InBase)
+        {
+            PlayerController pc = GetOwnerPlayerController();
+            if (pc != null)
+            {
+                // This new method in PlayerController will find an appropriate base slot transform
+                // This is for *initial* visual placement.
+                Transform baseSlotTransform = pc.GetClientSideVisualBaseSlotForPawn(this);
+                if (baseSlotTransform != null)
+                {
+                    transform.position = baseSlotTransform.position;
+                    Debug.Log($"[Pawn {NetworkObjectId} Client] Initial visual placement in base slot: {transform.position}");
+                }
+                else
+                {
+                    Debug.LogWarning($"[Pawn {NetworkObjectId} Client] Could not get a visual base slot for initial placement.");
+                }
+            }
+            else
+            {
+                Debug.LogWarning($"[Pawn {NetworkObjectId} Client] PlayerController not found for initial base placement. Retrying...");
+                StartCoroutine(DelayedInitialVisualUpdate()); // Retry if PC not ready
+                yield break;
+            }
+        }
+        else
+        {
+            // If not in base, update based on path index as before
+            UpdateVisualPositionBasedOnNetworkState();
+        }
+    }
     }
 
 

@@ -166,8 +166,8 @@ public class DiceController : NetworkBehaviour
         yield return new WaitForSeconds(duration);
 
         // This block only executes on the server
-        //currentValue.Value = UnityEngine.Random.Range(1, 7);
-        currentValue.Value = 6;
+        currentValue.Value = UnityEngine.Random.Range(1, 7);
+        //currentValue.Value = 6; //For debug purposes only
         // IMPORTANT: Call LGM to process result BEFORE setting isRolling to false,
         // so LGM knows the roll value that corresponds to this "action phase".
         LudoGameManager.Instance.ProcessDiceRollResult(currentValue.Value);

@@ -35,7 +35,7 @@ public class PlayerController : NetworkBehaviour
         {
             PlayerControllersByOwnerId.Add(OwnerClientId, this);
         }
-        
+
         // CHAME InstantiatePath() AQUI PARA TODOS OS CLIENTES
         // Cada PlayerController (para cada jogador na partida) instanciará seu próprio conjunto de Transforms de caminho.
         InstantiatePath();
@@ -204,7 +204,7 @@ public class PlayerController : NetworkBehaviour
         if (path.Length == 0) { Debug.LogWarning($"[PlayerController {OwnerClientId}] TrySelectPawn: path tem tamanho 0."); return; }
         if (LudoGameManager.Instance == null) { Debug.LogError($"[PlayerController {OwnerClientId}] TrySelectPawn: LudoGameManager.Instance é NULO."); return; }
         if (!LudoGameManager.Instance.needsToMovePawn.Value) { Debug.LogWarning($"[PlayerController {OwnerClientId}] TrySelectPawn: LudoGameManager.Instance.needsToMovePawn.Value é FALSE."); return; }
-        
+
         Debug.Log($"[PlayerController {OwnerClientId}] TrySelectPawn: Verificações iniciais passaram. NeedsToMovePawn: {LudoGameManager.Instance.needsToMovePawn.Value}");
 
         Vector2 mousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
@@ -371,109 +371,158 @@ public class PlayerController : NetworkBehaviour
     [ServerRpc]
     private void RequestMovePawnOnBoardServerRpc(ulong pawnNetworkId, int steps, ServerRpcParams rpcParams = default)
     {
-        if (LudoGameManager.Instance == null) return;
+        if (LudoGameManager.Instance == null) { LudoGameManager.Instance?.PlayerActionCompleted(); return; } // Segurança para LGM nulo
+
+        // --- Validações Iniciais ---
         if (rpcParams.Receive.SenderClientId != this.OwnerClientId ||
-           LudoGameManager.Instance.GetCurrentPlayerTurnId() != OwnerClientId) // Extra check
+            LudoGameManager.Instance.GetCurrentPlayerTurnId() != OwnerClientId)
         {
-            Debug.LogWarning($"[Server PC {this.OwnerClientId}] RequestMovePawnOnBoardServerRpc de client não autorizado: {rpcParams.Receive.SenderClientId}");
-            LudoGameManager.Instance?.PlayerActionCompleted(); // Penalize/force end turn
+            Debug.LogWarning($"[Server PC {this.OwnerClientId}] RequestMovePawnOnBoardServerRpc de cliente não autorizado: {rpcParams.Receive.SenderClientId}");
+            LudoGameManager.Instance.PlayerActionCompleted();
             return;
         }
 
         Pawn movingPawn = GetPawnFromNetworkId(pawnNetworkId);
         if (movingPawn == null || movingPawn.OwnerClientId != this.OwnerClientId ||
             (movingPawn.State.Value != Pawn.PawnState.OnBoard && movingPawn.State.Value != Pawn.PawnState.InHomeStretch) ||
-            steps <= 0 || steps > 6 || // Basic dice roll validation
-            steps != LudoGameManager.Instance.lastDiceRollResult.Value)
+            steps <= 0 || steps > 6 || // Validação básica do dado
+            steps != LudoGameManager.Instance.lastDiceRollResult.Value) // Verifica se o número de passos corresponde ao resultado do dado sincronizado
         {
-            Debug.LogError($"[Server PC {this.OwnerClientId}] RequestMovePawnOnBoardServerRpc: Validação falhou. Peão: {pawnNetworkId}, Estado: {movingPawn?.State.Value}, Steps: {steps}, Dado Sincronizado: {LudoGameManager.Instance.lastDiceRollResult.Value}");
-            LudoGameManager.Instance.PlayerActionCompleted(); // Invalid action
-            return;
-        }
-
-        int targetPathIndex = movingPawn.CurrentPathIndex.Value + steps;
-
-        // Path validation (ensure targetPathIndex is within the bounds of this player's specific path array)
-        // This uses path.Length from THIS PlayerController, which is correct.
-        if (this.path == null || targetPathIndex < 0 || targetPathIndex >= this.path.Length || this.path[targetPathIndex] == null)
-        {
-            Debug.LogError($"[Server PC {this.OwnerClientId}] Caminho inválido ou targetPathIndex ({targetPathIndex}) fora dos limites ({this.path?.Length ?? -1}) para mover no tabuleiro.");
-            // This implies rules like "must roll exact number to finish" might have failed on client or path is too short.
-            LudoGameManager.Instance.PlayerActionCompleted(); // Movement is invalid as it falls off the path
-            return;
-        }
-        Transform targetSquareTransform = this.path[targetPathIndex]; // Transform of the tile on this player's path
-        TileInfo targetTileInfo = targetSquareTransform.GetComponent<TileInfo>();
-
-        if (targetTileInfo == null)
-        {
-            Debug.LogError($"[Server PC {this.OwnerClientId}] Tile de destino ({targetSquareTransform.name} at PathIndex {targetPathIndex}) não possui TileInfo. Abortando movimento.");
+            Debug.LogError($"[Server PC {this.OwnerClientId}] RequestMovePawnOnBoardServerRpc: Validação básica falhou. Peão: {pawnNetworkId}, Estado: {movingPawn?.State.Value}, Passos: {steps}, Dado: {LudoGameManager.Instance.lastDiceRollResult.Value}");
             LudoGameManager.Instance.PlayerActionCompleted();
             return;
         }
-        int targetGlobalTileId = targetTileInfo.globalTileId;
-        bool isTargetSafeSquare = targetTileInfo.isSafeSquare;
 
-        // --- BLOCKADE LOGIC (using GlobalTileId) ---
-        List<Pawn> pawnsOnTargetGlobalTile = GetAllPawnsOnGlobalTile(targetGlobalTileId, movingPawn.NetworkObjectId); // Exclude self from initial check
-        Dictionary<ulong, int> opponentPawnCountsOnTarget = new Dictionary<ulong, int>();
-        foreach (Pawn p_on_square in pawnsOnTargetGlobalTile)
+        // Verificação da prontidão do caminho
+        if (this.path == null || this.path.Length == 0) // 'path' é Transform[]
         {
-            if (p_on_square.OwnerClientId != movingPawn.OwnerClientId) // Opponent pawn
-            {
-                if (!opponentPawnCountsOnTarget.ContainsKey(p_on_square.OwnerClientId))
-                    opponentPawnCountsOnTarget[p_on_square.OwnerClientId] = 0;
-                opponentPawnCountsOnTarget[p_on_square.OwnerClientId]++;
-            }
-        }
-        foreach (var entry in opponentPawnCountsOnTarget)
-        {
-            if (entry.Value >= 2) // 2 or more pawns of the SAME opponent form a blockade
-            {
-                Debug.Log($"[Server PC {this.OwnerClientId}] Movimento para GlobalTileID {targetGlobalTileId} BLOQUEADO por {entry.Value} peões do oponente {entry.Key}.");
-                LudoGameManager.Instance.PlayerActionCompleted(); // Action completed (move failed due to blockade)
-                return;
-            }
+            Debug.LogError($"[Server PC {this.OwnerClientId}] Caminho não inicializado ou vazio para PlayerController.");
+            LudoGameManager.Instance.PlayerActionCompleted();
+            return;
         }
 
-        // --- CAPTURE LOGIC (using GlobalTileId) ---
+        // --- Verificação de Bloqueio Passo a Passo ---
+        int currentPathIndexOnServer = movingPawn.CurrentPathIndex.Value;
+        int actualFinalPathIndex = currentPathIndexOnServer; // Onde o peão realmente pousará
+        int actualGlobalTileIdForLanding = movingPawn.CurrentGlobalTileId.Value; // GID da casa em que o peão está atualmente
+        int stepsSuccessfullyTaken = 0;
+
+        for (int i = 1; i <= steps; i++)
+        {
+            int nextStepPathIndex = currentPathIndexOnServer + i;
+
+            if (nextStepPathIndex >= this.path.Length) // Verifica se este passo sai do caminho definido
+            {
+                Debug.LogWarning($"[Server PC {this.OwnerClientId}] Tentativa de mover para PathIndex {nextStepPathIndex} que está fora dos limites do caminho (Total: {this.path.Length}). Parando no PathIndex anterior: {actualFinalPathIndex}");
+                break; // Para: não pode mover além do que o caminho permite
+            }
+
+            Transform nextStepPathTransform = this.path[nextStepPathIndex];
+            if (nextStepPathTransform == null)
+            {
+                Debug.LogError($"[Server PC {this.OwnerClientId}] Transform nulo no caminho no índice {nextStepPathIndex}.");
+                break; // Para a simulação se um transform do caminho estiver faltando
+            }
+            TileInfo nextStepTileInfo = nextStepPathTransform.GetComponent<TileInfo>();
+            if (nextStepTileInfo == null)
+            {
+                Debug.LogError($"[Server PC {this.OwnerClientId}] Casa de destino ({nextStepPathTransform.name} no PathIndex {nextStepPathIndex}) não possui TileInfo.");
+                break; 
+            }
+            int nextStepGlobalTileId = nextStepTileInfo.globalTileId;
+
+            // Verifica se há bloqueio nesta nextStepGlobalTileId
+            List<Pawn> pawnsOnNextStepTile = GetAllPawnsOnGlobalTile(nextStepGlobalTileId, movingPawn.NetworkObjectId); // Exclui o próprio peão em movimento da verificação
+            Dictionary<ulong, int> opponentPawnCountsOnNextStep = new Dictionary<ulong, int>();
+            foreach (Pawn p_on_square in pawnsOnNextStepTile)
+            {
+                if (p_on_square.OwnerClientId != movingPawn.OwnerClientId) // Peão do oponente
+                {
+                    if (!opponentPawnCountsOnNextStep.ContainsKey(p_on_square.OwnerClientId))
+                        opponentPawnCountsOnNextStep[p_on_square.OwnerClientId] = 0;
+                    opponentPawnCountsOnNextStep[p_on_square.OwnerClientId]++;
+                }
+            }
+
+            bool isBlockedAtThisStep = false;
+            foreach (var entry in opponentPawnCountsOnNextStep)
+            {
+                if (entry.Value >= 2) // 2 ou mais peões do MESMO oponente formam um bloqueio
+                {
+                    isBlockedAtThisStep = true;
+                    break;
+                }
+            }
+
+            if (isBlockedAtThisStep)
+            {
+                Debug.Log($"[Server PC {this.OwnerClientId}] Movimento para GlobalTileID {nextStepGlobalTileId} (PathIndex {nextStepPathIndex}) BLOQUEADO. Peão para no GID {actualGlobalTileIdForLanding} (PathIndex {actualFinalPathIndex}).");
+                break; // Para no tile anterior a este bloqueado (actualFinalPathIndex)
+            }
+            else
+            {
+                // Este passo está livre, atualiza o local de pouso potencial
+                actualFinalPathIndex = nextStepPathIndex;
+                actualGlobalTileIdForLanding = nextStepGlobalTileId;
+                stepsSuccessfullyTaken = i;
+            }
+        }
+
+        if (stepsSuccessfullyTaken == 0) // Se o peão não pôde dar nem o primeiro passo
+        {
+            Debug.Log($"[Server PC {this.OwnerClientId}] Peão {movingPawn.NetworkObjectId} foi IMEDIATAMENTE BLOQUEADO no PathIndex {currentPathIndexOnServer} ou não pôde se mover. Nenhuma ação de movimento.");
+            LudoGameManager.Instance.PlayerActionCompleted(); // Ação concluída, nenhum movimento ocorreu
+            return;
+        }
+
+        // --- Lógica de Captura (aplica-se a actualFinalPathIndex) ---
+        // Obtém TileInfo para o local de pouso real:
+        Transform actualLandingPathTransform = this.path[actualFinalPathIndex];
+        TileInfo actualLandingTileInfo = actualLandingPathTransform.GetComponent<TileInfo>();
+        
+        if (actualLandingTileInfo == null) { // Verificação de segurança adicional
+            Debug.LogError($"[Server PC {this.OwnerClientId}] TileInfo para o local de pouso final (PathIndex {actualFinalPathIndex}) é nulo. Abortando captura e movimento.");
+            LudoGameManager.Instance.PlayerActionCompleted();
+            return;
+        }
+        bool isTargetSafeSquare = actualLandingTileInfo.isSafeSquare; // Propriedade do TileInfo no caminho
+
         if (!isTargetSafeSquare)
         {
-            // Re-fetch pawns on target tile, this time it's okay if movingPawn is "on it" conceptually before others are removed.
-            // The key is that pawnsOnTargetGlobalTile here is for *other* pawns.
-            // IfGetAllPawnsOnGlobalTile was already called, pawnsToCapture will be from that list.
+            // Usa actualGlobalTileIdForLanding que foi atualizado no loop
+            List<Pawn> pawnsOnLandingTile = GetAllPawnsOnGlobalTile(actualGlobalTileIdForLanding, movingPawn.NetworkObjectId);
             List<Pawn> pawnsToCapture = new List<Pawn>();
-            foreach (Pawn otherPawnOnSquare in pawnsOnTargetGlobalTile) // Using the list from blockade check
+            foreach (Pawn otherPawnOnSquare in pawnsOnLandingTile)
             {
-                // Ensure it's an opponent and not the moving pawn itself (though GetAllPawnsOnGlobalTile should handle exclusion if NetworkID is passed)
-                if (otherPawnOnSquare.OwnerClientId != movingPawn.OwnerClientId && otherPawnOnSquare.NetworkObjectId != movingPawn.NetworkObjectId)
+                // Garante que é um peão do oponente e não o próprio peão em movimento
+                // (GetAllPawnsOnGlobalTile já exclui movingPawn se seu ID de rede for passado)
+                if (otherPawnOnSquare.OwnerClientId != movingPawn.OwnerClientId)
                 {
-                    // No blockade by this opponent (checked above), so it's a single pawn eligible for capture.
                     pawnsToCapture.Add(otherPawnOnSquare);
                 }
             }
 
             foreach (Pawn capturedPawn in pawnsToCapture)
             {
-                Debug.Log($"[Server PC {this.OwnerClientId}] Capturando peão {capturedPawn.NetworkObjectId} (Dono: {capturedPawn.OwnerClientId}, Cor: {capturedPawn.OwnerPlayerColor.Value}) no GlobalTileID {targetGlobalTileId}.");
+                Debug.Log($"[Server PC {this.OwnerClientId}] Capturando peão {capturedPawn.NetworkObjectId} (Dono: {capturedPawn.OwnerClientId}) no GlobalTileID {actualGlobalTileIdForLanding}.");
                 PlayerController capturedPawnOwnerPC = GetPlayerControllerForOwner(capturedPawn.OwnerClientId);
-                if (capturedPawnOwnerPC == null)
+                if (capturedPawnOwnerPC != null)
                 {
-                    Debug.LogError($"[Server PC {this.OwnerClientId}] Falha ao encontrar PlayerController para o dono do peão capturado ({capturedPawn.OwnerClientId}). Captura abortada para peão {capturedPawn.NetworkObjectId}.");
-                    continue;
+                    Vector3 basePos = capturedPawnOwnerPC.GetNextAvailableBaseSlotPositionForPawn(capturedPawn.NetworkObjectId);
+                    if (basePos != Vector3.negativeInfinity)
+                    {
+                        capturedPawn.ServerSendToBase(basePos);
+                    }
+                    else { Debug.LogError($"[Server PC {this.OwnerClientId}] Falha ao obter posição da base para peão capturado {capturedPawn.NetworkObjectId}."); }
                 }
-                Vector3 basePos = capturedPawnOwnerPC.GetNextAvailableBaseSlotPositionForPawn(capturedPawn.NetworkObjectId); // Pass pawnId to allow finding its current spot if already in base
-                if (basePos == Vector3.negativeInfinity)
-                {
-                    Debug.LogError($"[Server PC {this.OwnerClientId}] Falha ao obter posição da base para peão {capturedPawn.NetworkObjectId} do jogador {capturedPawn.OwnerClientId}. Captura abortada para este peão.");
-                    continue;
-                }
-                capturedPawn.ServerSendToBase(basePos);
+                else { Debug.LogError($"[Server PC {this.OwnerClientId}] Falha ao encontrar PlayerController para dono do peão capturado {capturedPawn.OwnerClientId}."); }
             }
         }
 
-        // If no issues, proceed with the move. ServerMoveSteps doesn't need playerPath array.
-        movingPawn.ServerMoveSteps(steps, targetPathIndex, targetGlobalTileId);
+        // Executa o movimento real no Peão
+        // Nota: movingPawn.ServerMoveSteps atualiza as NetworkVariables do peão para CurrentPathIndex e CurrentGlobalTileId.
+        // O RPC de animação do cliente usará esses novos valores.
+        movingPawn.ServerMoveSteps(stepsSuccessfullyTaken, actualFinalPathIndex, actualGlobalTileIdForLanding);
         LudoGameManager.Instance.PlayerActionCompleted();
     }
 
@@ -607,5 +656,46 @@ public class PlayerController : NetworkBehaviour
         PlayerDataManager.PlayerInfo info = PlayerDataManager.Instance.GetPlayerInfo(OwnerClientId);
         // Removed the potentially noisy warning for default struct values if client ID is 0 (host before fully connected)
         return info.color;
+    }
+    
+    // This is a client-side helper for initial visual placement.
+    // It assumes myPawns list is populated.
+    public Transform GetClientSideVisualBaseSlotForPawn(Pawn pawnToPlace)
+    {
+        if (!IsOwner) return null; // Only owner should manage its pawns' visual base slots this way.
+
+        if (myPawnBaseSlots == null || myPawnBaseSlots.Length == 0)
+        {
+            Debug.LogError($"[PlayerController {OwnerClientId}] myPawnBaseSlots not configured for visual placement.");
+            return null;
+        }
+
+        // Try to find a consistent slot based on the pawn's index in the myPawns list
+        // This requires myPawns to be populated by RegisterSpawnedPawnsClientRpc first.
+        int pawnIndex = -1;
+        for (int i = 0; i < myPawns.Count; i++)
+        {
+            if (myPawns[i] == pawnToPlace)
+            {
+                pawnIndex = i;
+                break;
+            }
+        }
+
+        if (pawnIndex != -1 && pawnIndex < myPawnBaseSlots.Length && myPawnBaseSlots[pawnIndex] != null)
+        {
+            return myPawnBaseSlots[pawnIndex];
+        }
+        else if (myPawns.Count > 0 && myPawnBaseSlots.Length > 0 && myPawnBaseSlots[0] != null) // Fallback
+        {
+            Debug.LogWarning($"[PlayerController {OwnerClientId}] Could not find specific base slot for pawn {pawnToPlace.NetworkObjectId}, using first available slot as fallback.");
+            // Fallback: try to find any "visually" empty slot or just return the first one.
+            // This part could be more sophisticated by checking actual occupancy if needed,
+            // but for initial placement, a consistent assignment is often enough.
+            return myPawnBaseSlots[0];
+        }
+
+        Debug.LogError($"[PlayerController {OwnerClientId}] No suitable base slot found for visual placement of pawn {pawnToPlace.NetworkObjectId}.");
+        return null;
     }
 }
