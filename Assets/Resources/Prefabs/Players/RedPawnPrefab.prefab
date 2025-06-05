@@ -193,3 +193,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   pawnSpriteRenderer: {fileID: 115962505425405055}
   pawnScript: {fileID: 1909505146072685256}
+  starWarsPawnScale: 0.15

@@ -7,6 +7,10 @@ public class PawnSkinApplier : NetworkBehaviour
     public Pawn pawnScript;
     private bool colorIsInitialized = false;
 
+    [Header("Configuração de Escala")]
+    [Tooltip("Fator de escala para aplicar apenas aos peões da skin 'StarWars'. 1 = 100% (normal).")]
+    public float starWarsPawnScale = 0.15f;
+
     void Awake()
     {
         Debug.Log($"[PawnSkinApplier] AWAKE EXECUTADO para: {gameObject.name}, IsClient: {IsClient}, IsOwner: {IsOwner}");
@@ -19,7 +23,7 @@ public class PawnSkinApplier : NetworkBehaviour
     public void AttemptApplySkin()
     {
         Debug.Log($"[PawnSkinApplier] ({gameObject.name}) AttemptApplySkin chamado. colorIsInitialized antes: {colorIsInitialized}");
-        colorIsInitialized = true; 
+        colorIsInitialized = true;
         ApplySkinWithLocalTheme();
     }
 
@@ -58,19 +62,19 @@ public class PawnSkinApplier : NetworkBehaviour
 
         // LOG IMPORTANTE #2: Quais são os valores finais antes de carregar o sprite?
         Debug.Log($"[PawnSkinApplier] ({gameObject.name}) Valores Finais para Carregar Sprite -> Tema a Aplicar: '{themeToApply}', String da Cor: '{colorString}' (Enum: {colorEnum})");
-        
+
         if (string.IsNullOrEmpty(colorString))
         {
             Debug.LogError($"[PawnSkinApplier] ({gameObject.name}) String da cor é nula ou vazia para colorEnum '{colorEnum}'. Não é possível carregar sprite.", this);
             return;
         }
-        
+
         if (string.IsNullOrEmpty(themeToApply)) // Fallback caso LocalPlayerSelectedSkin seja nulo/vazio por algum motivo
         {
             Debug.LogWarning($"[PawnSkinApplier] ({gameObject.name}) 'themeToApply' (de LocalPlayerSelectedSkin) está vazio. Usando 'Standard'.", this);
             themeToApply = "Standard";
         }
-        
+
         Sprite loadedSprite = SkinManager.LoadPawnSprite(themeToApply, colorString);
         pawnSpriteRenderer.sprite = loadedSprite;
 
@@ -83,6 +87,17 @@ public class PawnSkinApplier : NetworkBehaviour
         else
         {
             Debug.Log($"[PawnSkinApplier] ({gameObject.name}) Skin de peão '{themeToApply}' (Cor: {colorString}) aplicada. Nome do Sprite: {loadedSprite.name}");
+
+            if (themeToApply == "StarWars")
+            {
+                // Se a skin for StarWars, aplica a escala customizada
+                transform.localScale = new Vector3(starWarsPawnScale, starWarsPawnScale, 1f);
+            }
+            else
+            {
+                // Para qualquer outra skin, garante que a escala volte ao normal (100%)
+                transform.localScale = Vector3.one;
+            }
         }
     }
 

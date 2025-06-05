@@ -149,7 +149,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 888363602
+  GlobalObjectIdHash: 1249936538
   InScenePlacedSourceGlobalObjectIdHash: 2542625717
   AlwaysReplicateAsRoot: 0
   SynchronizeTransform: 1
@@ -193,3 +193,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   pawnSpriteRenderer: {fileID: 2471069356864708500}
   pawnScript: {fileID: 7435399505797078930}
+  starWarsPawnScale: 0.15
