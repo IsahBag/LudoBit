@@ -7,7 +7,7 @@ import os
 
 login_bp = Blueprint('login', __name__)
 
-@login_bp.route('/login', methods=['GET', 'POST'])
+'''@login_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
         email = request.form['email']
@@ -54,4 +54,29 @@ def admin_required(f):
             flash("Acesso restrito a administradores.", "danger")
             return redirect(url_for('login'))
         return f(*args, **kwargs)
-    return decorated_function
+    return decorated_function'''
+
+# ----------- ROTAS PARA LOGIN NO UNITY ----------- #
+
+# Rota para login (JSON)
+@login_bp.route('/api/login', methods=['POST'])
+def api_login():
+    data = request.get_json()
+    email = data.get('email')
+    senha = data.get('senha')
+
+    if not email or not senha:
+        return jsonify({"erro": "Email e senha são obrigatórios"}), 400
+
+    conn = get_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM Jogadores WHERE Email=%s AND Senha=%s", (email, senha))
+    row = cursor.fetchone()
+    colunas = [col[0] for col in cursor.description] if row else []
+    conn.close()
+
+    if row:
+        jogador = dict(zip(colunas, row))
+        return jsonify(jogador), 200
+    else:
+        return jsonify({"erro": "Email ou senha inválidos"}), 401
