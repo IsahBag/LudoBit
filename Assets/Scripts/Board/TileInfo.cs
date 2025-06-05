@@ -1,5 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
+using System.Collections;
 
 public class TileInfo : MonoBehaviour
 {
@@ -10,30 +11,31 @@ public class TileInfo : MonoBehaviour
     [Tooltip("Peões atualmente nesta casa. Atualizado em tempo de execução (servidor) para fins de depuração.")]
     public List<Pawn> pawnsOnThisTile = new List<Pawn>();
 
-    void Start()
+    IEnumerator Start() // Mude Start para IEnumerator
     {
-        if (TileManager.Instance != null)
+        // Espera até que TileManager.Instance não seja mais nulo
+        while (TileManager.Instance == null)
         {
-            Debug.Log($"[TileInfo] Tentando registrar tile '{gameObject.name}' com GID: {globalTileId}. TileManager.Instance NÃO é nulo.");
-            TileManager.Instance.RegisterTile(this);
+            // Loga apenas uma vez ou com menos frequência para não poluir o console
+            // Debug.LogWarning($"[TileInfo GID: {globalTileId}] Esperando TileManager.Instance ficar disponível...");
+            yield return null; // Espera pelo próximo frame
         }
-        else
-        {
-            Debug.LogError($"[TileInfo GID: {globalTileId}] TileManager.Instance é nulo. Não foi possível registrar o tile {gameObject.name}.", this);
-        }
+
+        // Agora TileManager.Instance deve estar disponível
+        Debug.Log($"[TileInfo] Tentando registrar tile '{gameObject.name}' com GID: {globalTileId}. TileManager.Instance NÃO é nulo (após espera).");
+        TileManager.Instance.RegisterTile(this);
     }
 
     void OnDestroy()
     {
+        // É importante verificar se Instance ainda existe, especialmente durante o fechamento do jogo/cena
         if (TileManager.Instance != null)
         {
             TileManager.Instance.UnregisterTile(this);
         }
-        // Limpar referências se o tile for destruído (embora peões devam ser movidos antes)
+        // ... resto do seu código OnDestroy ...
         for (int i = pawnsOnThisTile.Count - 1; i >= 0; i--)
         {
-            // Esta é uma limpeza local; o estado do peão é gerenciado pelo servidor.
-            // Apenas remove da lista deste tile se ele for destruído.
             pawnsOnThisTile.RemoveAt(i);
         }
     }
