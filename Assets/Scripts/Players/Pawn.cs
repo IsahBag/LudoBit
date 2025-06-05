@@ -66,7 +66,7 @@ public class Pawn : NetworkBehaviour
         // Se este script estiver rodando em um cliente E a cor do peão já estiver definida
         // (ex: o peão foi spawnado e a NetworkVariable OwnerPlayerColor já tem seu valor inicial sincronizado),
         // tenta aplicar a skin imediatamente.
-        if (IsClient) 
+        if (IsClient)
         {
             if (OwnerPlayerColor.Value != PlayerDataManager.PlayerColor.None)
             {
@@ -163,7 +163,8 @@ public class Pawn : NetworkBehaviour
         if (this == null || gameObject == null) return; // Objeto pode ter sido destruído
 
         // Atualiza o nome do GameObject para facilitar o debug na hierarquia
-        if (OwnerPlayerColor.Value != PlayerDataManager.PlayerColor.None) {
+        if (OwnerPlayerColor.Value != PlayerDataManager.PlayerColor.None)
+        {
             gameObject.name = $"Pawn_{OwnerPlayerColor.Value}_{NetworkObjectId}"; // Adiciona ID para unicidade
         }
 
@@ -234,38 +235,38 @@ public class Pawn : NetworkBehaviour
         yield return null; // Wait a frame for network variables to sync
         yield return null; // Wait another for PlayerController references to potentially establish
         if (IsClient) // Visual updates are client-side
-    {
-        if (State.Value == PawnState.InBase)
         {
-            PlayerController pc = GetOwnerPlayerController();
-            if (pc != null)
+            if (State.Value == PawnState.InBase)
             {
-                // This new method in PlayerController will find an appropriate base slot transform
-                // This is for *initial* visual placement.
-                Transform baseSlotTransform = pc.GetClientSideVisualBaseSlotForPawn(this);
-                if (baseSlotTransform != null)
+                PlayerController pc = GetOwnerPlayerController();
+                if (pc != null)
                 {
-                    transform.position = baseSlotTransform.position;
-                    Debug.Log($"[Pawn {NetworkObjectId} Client] Initial visual placement in base slot: {transform.position}");
+                    // This new method in PlayerController will find an appropriate base slot transform
+                    // This is for *initial* visual placement.
+                    Transform baseSlotTransform = pc.GetClientSideVisualBaseSlotForPawn(this);
+                    if (baseSlotTransform != null)
+                    {
+                        transform.position = baseSlotTransform.position;
+                        Debug.Log($"[Pawn {NetworkObjectId} Client] Initial visual placement in base slot: {transform.position}");
+                    }
+                    else
+                    {
+                        Debug.LogWarning($"[Pawn {NetworkObjectId} Client] Could not get a visual base slot for initial placement.");
+                    }
                 }
                 else
                 {
-                    Debug.LogWarning($"[Pawn {NetworkObjectId} Client] Could not get a visual base slot for initial placement.");
+                    Debug.LogWarning($"[Pawn {NetworkObjectId} Client] PlayerController not found for initial base placement. Retrying...");
+                    StartCoroutine(DelayedInitialVisualUpdate()); // Retry if PC not ready
+                    yield break;
                 }
             }
             else
             {
-                Debug.LogWarning($"[Pawn {NetworkObjectId} Client] PlayerController not found for initial base placement. Retrying...");
-                StartCoroutine(DelayedInitialVisualUpdate()); // Retry if PC not ready
-                yield break;
+                // If not in base, update based on path index as before
+                UpdateVisualPositionBasedOnNetworkState();
             }
         }
-        else
-        {
-            // If not in base, update based on path index as before
-            UpdateVisualPositionBasedOnNetworkState();
-        }
-    }
     }
 
 
@@ -474,87 +475,75 @@ public class Pawn : NetworkBehaviour
 
     IEnumerator AnimateMovementCoroutine(Transform[] activePath, int startIdx, int endIdx, bool fromBase, PawnState finalServerState)
     {
-        // If coming from base, the pawn is visually at a base slot.
-        // The 'startIdx' from server is -1. 'endIdx' is its first spot on board.
-        // The animation starts from current transform.position to activePath[endIdx].position
+        // Se estiver saindo da base, o peão já está na posição inicial visual.
+        // A rotação será calculada no primeiro passo do loop principal.
         if (fromBase)
         {
-            if (endIdx < 0 || endIdx >= activePath.Length)
+            // Se estiver saindo da base, o 'startIdx' é -1. 
+            // A animação começa da posição atual (na base) para a primeira casa do caminho (endIdx).
+            if (endIdx >= 0 && endIdx < activePath.Length)
             {
-                Debug.LogError($"[Pawn {NetworkObjectId} Client Anim] Invalid target index {endIdx} for 'fromBase' animation. Path length: {activePath.Length}. Teleporting.");
-                if (endIdx >= 0 && endIdx < activePath.Length) transform.position = activePath[endIdx].position;
-                else Debug.LogError($"[Pawn {NetworkObjectId} Client Anim] Cannot teleport, target index {endIdx} still invalid.");
-                HandleFinishedStateVisuals(finalServerState);
-                _animationCoroutine = null;
-                yield break;
-            }
+                Vector3 animStartPosition = transform.position;
+                Vector3 animTargetPosition = activePath[endIdx].position;
 
-            Vector3 animStartPosition = transform.position; // Current position (should be a base slot)
-            Vector3 animTargetPosition = activePath[endIdx].position;
-
-            // Debug.Log($"[Pawn {NetworkObjectId} Client Anim] FromBase: StartPos {animStartPosition}, TargetPos {animTargetPosition} (PathIndex {endIdx})");
-
-            float journeyLength = Vector3.Distance(animStartPosition, animTargetPosition);
-            if (journeyLength > 0.01f) // Only animate if there's a distance to cover
-            {
-                float startTime = Time.time;
-                float distanceCovered;
-                do
+                // --- LÓGICA DE ROTAÇÃO ---
+                // Calcula a direção do movimento para rotacionar a nave
+                Vector3 direction = (animTargetPosition - animStartPosition).normalized;
+                if (direction != Vector3.zero)
                 {
-                    distanceCovered = (Time.time - startTime) * moveSpeed;
-                    float fractionOfJourney = Mathf.Clamp01(distanceCovered / journeyLength);
-                    transform.position = Vector3.Lerp(animStartPosition, animTargetPosition, fractionOfJourney);
-                    yield return null;
-                } while (distanceCovered < journeyLength);
+                    // Calcula o ângulo a partir da direção. O "- 90f" corrige a rotação
+                    // para que a frente da nave (Y+) aponte na direção do movimento.
+                    float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+                    transform.rotation = Quaternion.Euler(0f, 0f, angle - 90f);
+                }
+                // --- FIM DA LÓGICA DE ROTAÇÃO ---
+
+                // Animação do movimento
+                float journeyLength = Vector3.Distance(animStartPosition, animTargetPosition);
+                if (journeyLength > 0.01f)
+                {
+                    float startTime = Time.time;
+                    float distanceCovered;
+                    do
+                    {
+                        distanceCovered = (Time.time - startTime) * moveSpeed;
+                        float fractionOfJourney = Mathf.Clamp01(distanceCovered / journeyLength);
+                        transform.position = Vector3.Lerp(animStartPosition, animTargetPosition, fractionOfJourney);
+                        yield return null;
+                    } while (distanceCovered < journeyLength);
+                }
+                transform.position = animTargetPosition; // Garante a posição exata
             }
-            transform.position = animTargetPosition; // Ensure exact position
         }
-        else // Moving along the path, from startIdx to endIdx
+        else // Movendo-se ao longo do caminho normal
         {
-            if (startIdx < 0 || startIdx >= activePath.Length)
+            // Validação dos índices para evitar erros
+            if (startIdx < 0 || startIdx >= activePath.Length || endIdx < 0 || endIdx >= activePath.Length)
             {
-                Debug.LogError($"[Pawn {NetworkObjectId} Client Anim] Invalid start index {startIdx} for path animation. Path length: {activePath.Length}. Teleporting to target index {endIdx}.");
+                Debug.LogError($"[Pawn Anim] Índices inválidos. start: {startIdx}, end: {endIdx}. Path Length: {activePath.Length}. Teleportando para o destino final.");
                 if (endIdx >= 0 && endIdx < activePath.Length) transform.position = activePath[endIdx].position;
-                else Debug.LogError($"[Pawn {NetworkObjectId} Client Anim] Cannot teleport, target index {endIdx} also invalid.");
-                HandleFinishedStateVisuals(finalServerState);
-                _animationCoroutine = null;
-                yield break;
-            }
-            if (endIdx < 0 || endIdx >= activePath.Length)
-            {
-                Debug.LogError($"[Pawn {NetworkObjectId} Client Anim] Invalid end index {endIdx} for path animation. Path length: {activePath.Length}. Snapping to start index {startIdx}.");
-                transform.position = activePath[startIdx].position; // Or handle error differently
-                HandleFinishedStateVisuals(finalServerState);
                 _animationCoroutine = null;
                 yield break;
             }
 
-
-            // Ensure pawn starts at the correct visual spot if somehow desynced before animation
             transform.position = activePath[startIdx].position;
 
-            int stepDirection = (endIdx > startIdx) ? 1 : -1;
-            // If Ludo path can make a pawn go "backwards" (e.g. overshooting home and needing to step back),
-            // this direction handles it. Typically, it's always forward (stepDirection = 1).
-
-            for (int currentAnimatedStepIndex = startIdx + stepDirection; ; currentAnimatedStepIndex += stepDirection)
+            // Loop para mover um passo de cada vez
+            for (int i = startIdx + 1; i <= endIdx; i++)
             {
-                if ((stepDirection == 1 && currentAnimatedStepIndex > endIdx) || (stepDirection == -1 && currentAnimatedStepIndex < endIdx) || currentAnimatedStepIndex < 0 || currentAnimatedStepIndex >= activePath.Length)
+                Vector3 segmentStartPosition = activePath[i - 1].position;
+                Vector3 segmentTargetPosition = activePath[i].position;
+
+                // --- LÓGICA DE ROTAÇÃO ---
+                Vector3 direction = (segmentTargetPosition - segmentStartPosition).normalized;
+                if (direction != Vector3.zero)
                 {
-                    //This condition means we've overshot the loop's intended segment for endIdx
-                    //or gone out of bounds. The loop should break when currentAnimatedStepIndex is the one before the next segment's target.
-                    //The actual break is handled inside the loop by comparing with endIdx.
-                    //This is more of a safeguard.
-                    Debug.LogWarning($"[Pawn {NetworkObjectId} Client Anim] Loop termination issue or OOB: currentAnimatedStepIndex={currentAnimatedStepIndex}, endIdx={endIdx}. Snapping to endIdx.");
-                    transform.position = activePath[endIdx].position;
-                    break;
+                    float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+                    transform.rotation = Quaternion.Euler(0f, 0f, angle - 90f);
                 }
+                // --- FIM DA LÓGICA DE ROTAÇÃO ---
 
-
-                Vector3 segmentStartPosition = transform.position; // From where it just arrived
-                Vector3 segmentTargetPosition = activePath[currentAnimatedStepIndex].position;
-                // Debug.Log($"[Pawn {NetworkObjectId} Client Anim] Segment: PathIndex {currentAnimatedStepIndex-stepDirection} -> {currentAnimatedStepIndex}. Pos: {segmentStartPosition} -> {segmentTargetPosition}");
-
+                // Animação do movimento de um segmento
                 float journeyLength = Vector3.Distance(segmentStartPosition, segmentTargetPosition);
                 if (journeyLength > 0.01f)
                 {
@@ -568,19 +557,13 @@ public class Pawn : NetworkBehaviour
                         yield return null;
                     } while (distanceCovered < journeyLength);
                 }
-                transform.position = segmentTargetPosition; // Ensure exact position for this step
-
-                if (currentAnimatedStepIndex == endIdx)
-                {
-                    break; // Reached the final target path index for this animation
-                }
+                transform.position = segmentTargetPosition;
             }
         }
 
-        // Animation finished
-        Debug.Log($"[Pawn {NetworkObjectId} Client Anim] Animation to {endIdx} completed. Final server state: {finalServerState}. Final visual pos: {transform.position}");
+        // Animação finalizada
         _animationCoroutine = null;
-        HandleFinishedStateVisuals(finalServerState); // Apply final state visuals (e.g., hide if finished)
+        HandleFinishedStateVisuals(finalServerState);
     }
 
 
