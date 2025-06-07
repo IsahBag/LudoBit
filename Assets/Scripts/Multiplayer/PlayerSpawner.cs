@@ -45,7 +45,6 @@ public class PlayerSpawner : NetworkBehaviour
             return;
         }
 
-        Debug.Log($"[PlayerSpawner] Registrando {PlayerDataManager.Instance.GetAllPlayers().Count} jogadores...");
         foreach (var playerEntry in PlayerDataManager.Instance.GetAllPlayers())
         {
             PlayerDataManager.PlayerInfo playerInfo = playerEntry.Value;
@@ -69,7 +68,6 @@ public class PlayerSpawner : NetworkBehaviour
         // Posição inicial do PlayerController (pode ser um spawn point específico da cor)
         // playerControllerInstance.transform.position = GetPlayerSpawnPoint(playerColor); 
         playerControllerInstance.SpawnWithOwnership(clientId);
-        Debug.Log($"[PlayerSpawner] Spawnado PlayerController '{playerControllerInstance.name}' (ID: {playerControllerInstance.NetworkObjectId}) para Cliente {clientId}.");
 
         if (!playerControllerInstance.IsSpawned)
         {
@@ -106,6 +104,7 @@ public class PlayerSpawner : NetworkBehaviour
                     if (pawnScript != null)
                     {
                         // Inicializa o estado do peão no servidor
+                        pawnScript.Server_SetHomeBasePosition(spawnPosition);
                         pawnScript.InitializePawn(playerColor);
                         pawnScript.State.Value = Pawn.PawnState.InBase;
                         pawnScript.CurrentPathIndex.Value = -1;
@@ -113,7 +112,7 @@ public class PlayerSpawner : NetworkBehaviour
                         // pawnInstance.transform.SetParent(playerControllerInstance.transform); // A NGO pode não gostar disso para NetworkObjects separados
                     }
                     spawnedPawnIds.Add(pawnInstance.NetworkObjectId);
-                    Debug.Log($"[PlayerSpawner] Spawnado Peão '{pawnInstance.name}' (ID: {pawnInstance.NetworkObjectId}) para Cliente {clientId} na posição {spawnPosition}");
+                    Debug.Log(pawnInstance.transform);
                 }
                 else
                 {
@@ -149,7 +148,6 @@ public class PlayerSpawner : NetworkBehaviour
                 Quaternion.identity
             );
             diceInstance.SpawnWithOwnership(clientId);
-            Debug.Log($"[PlayerSpawner] Dado (ID: {diceInstance.NetworkObjectId}) spawnado para cliente {clientId}.");
         }
     }
 
@@ -176,4 +174,5 @@ public class PlayerSpawner : NetworkBehaviour
             _ => null
         };
     }
+
 }

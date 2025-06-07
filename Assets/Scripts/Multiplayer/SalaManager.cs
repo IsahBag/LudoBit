@@ -92,7 +92,6 @@ public class SalaManager : NetworkBehaviour
         }
 
         selectedSkinName = availableSkinNames[currentSkinIndex];
-        Debug.Log($"<color=magenta>[UI]</color> Skin selecionada: {selectedSkinName}");
 
         if (skinThumbnailImage != null)
         {
@@ -112,8 +111,6 @@ public class SalaManager : NetworkBehaviour
 
         string skinParaRegistrar = string.IsNullOrEmpty(selectedSkinName) ? "Standard" : selectedSkinName;
         PlayerDataManager.Instance.RequestPlayerRegistration(cor, skinParaRegistrar);
-
-        Debug.Log($"<color=cyan>[UI]</color> Registrando cor: {cor} com skin: {skinParaRegistrar}");
     }
 
     // Chamado quando "Jogar" é pressionado
@@ -144,7 +141,6 @@ public class SalaManager : NetworkBehaviour
 
         // Se todas as validações passarem
         NetworkManager.Singleton.SceneManager.LoadScene("Ludo", LoadSceneMode.Single);
-        Debug.Log("<color=green></color> Iniciando jogo na cena Ludo...");
     }
 
     // Atualiza UI com cores disponíveis

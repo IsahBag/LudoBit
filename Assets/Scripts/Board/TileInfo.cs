@@ -22,7 +22,6 @@ public class TileInfo : MonoBehaviour
         }
 
         // Agora TileManager.Instance deve estar disponível
-        Debug.Log($"[TileInfo] Tentando registrar tile '{gameObject.name}' com GID: {globalTileId}. TileManager.Instance NÃO é nulo (após espera).");
         TileManager.Instance.RegisterTile(this);
     }
 
@@ -46,7 +45,6 @@ public class TileInfo : MonoBehaviour
         if (pawn != null && !pawnsOnThisTile.Contains(pawn))
         {
             pawnsOnThisTile.Add(pawn);
-            Debug.Log($"[TileInfo GID: {globalTileId}] Peão {pawn.NetworkObjectId} ADICIONADO à lista. Total: {pawnsOnThisTile.Count}", gameObject);
         }
         else if (pawn != null && pawnsOnThisTile.Contains(pawn))
         {
@@ -59,7 +57,6 @@ public class TileInfo : MonoBehaviour
         if (pawn != null && pawnsOnThisTile.Contains(pawn))
         {
             pawnsOnThisTile.Remove(pawn);
-            Debug.Log($"[TileInfo GID: {globalTileId}] Peão {pawn.NetworkObjectId} REMOVIDO da lista. Total: {pawnsOnThisTile.Count}", gameObject);
         }
         else if (pawn != null && !pawnsOnThisTile.Contains(pawn))
         {

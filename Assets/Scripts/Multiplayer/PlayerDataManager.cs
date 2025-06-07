@@ -93,7 +93,6 @@ public class PlayerDataManager : NetworkBehaviour
         };
 
         allPlayers[clientId] = newPlayer;
-        Debug.Log($"Servidor registrou: Client {clientId} ({color}, {newPlayer.skin})");
 
         // Opcional: Notificar todos os clientes sobre o novo jogador
         SyncPlayerDataClientRpc(newPlayer);
@@ -123,7 +122,6 @@ public class PlayerDataManager : NetworkBehaviour
     public void ResetPlayers()
     {
         allPlayers.Clear();
-        Debug.Log("[SERVER] Registros de players resetados.");
     }
 
     public Dictionary<ulong, PlayerInfo> GetAllPlayers()

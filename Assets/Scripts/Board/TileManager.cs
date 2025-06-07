@@ -11,7 +11,6 @@ public class TileManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
-            Debug.Log("[TileManager] Instância criada e atribuída.");
 
         }
         else
@@ -28,7 +27,6 @@ public class TileManager : MonoBehaviour
             if (!tileRegistry.ContainsKey(tileInfo.globalTileId))
             {
                 tileRegistry.Add(tileInfo.globalTileId, tileInfo);
-                Debug.Log($"[TileManager] Tile '{tileInfo.gameObject.name}' registrado com GID: {tileInfo.globalTileId}. Total registrado: {tileRegistry.Count}");
 
             }
             else
@@ -50,7 +48,6 @@ public class TileManager : MonoBehaviour
     {
         if (tileRegistry.TryGetValue(globalTileId, out TileInfo tileInfo))
         {
-            Debug.Log($"[TileManager] GetTileInfo para GID: {globalTileId} - Encontrado: {tileInfo.gameObject.name}");
             return tileInfo;
         }
         Debug.LogWarning($"[TileManager] GetTileInfo para GID: {globalTileId} - NÃO ENCONTRADO.");

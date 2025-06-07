@@ -46,8 +46,6 @@ public class PlayerData : MonoBehaviour
                 return;
             }
 
-            Debug.Log("JSON recebido: " + jsonResponse);
-
             // Desserialização alternativa para campos com nomes complexos
             JsonUtility.FromJsonOverwrite(jsonResponse, this);
 
@@ -57,8 +55,6 @@ public class PlayerData : MonoBehaviour
                 Debug.LogError("Dados não foram carregados corretamente");
                 return;
             }
-
-            Debug.Log($"Dados carregados - ID: {ID_Jogador}, Nome: {NomeUsuario}, Moedas: {Moedas}");
         }
         catch (Exception e)
         {

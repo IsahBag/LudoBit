@@ -22,7 +22,6 @@ public class SceneValidator : NetworkBehaviour
 
         NetworkManager.Singleton.SceneManager.OnLoadEventCompleted += OnSceneLoaded;
         isInitialized = true;
-        Debug.Log("[SceneValidator] Inicializado com sucesso");
     }
 
 
@@ -31,8 +30,6 @@ public class SceneValidator : NetworkBehaviour
         System.Collections.Generic.List<ulong> clientsTimedOut)
     {
         if (!isInitialized || !IsServer) return;
-
-        Debug.Log($"[SceneValidator] Cena carregada: {sceneName}");
 
         if (sceneName == "Ludo")
         {

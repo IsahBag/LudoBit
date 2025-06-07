@@ -12,7 +12,7 @@ public class LudoGameManager : NetworkBehaviour
 
     public NetworkVariable<ulong> currentPlayerTurnId = new NetworkVariable<ulong>();
     public NetworkVariable<PlayerDataManager.PlayerColor> currentPlayerTurnColor = new NetworkVariable<PlayerDataManager.PlayerColor>();
-    
+
     private Dictionary<ulong, PlayerDataManager.PlayerInfo> allPlayers;
 
     // --- Novas Variáveis de Estado ---
@@ -22,6 +22,8 @@ public class LudoGameManager : NetworkBehaviour
     public NetworkVariable<int> lastDiceRollResult = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
     // Indica se o jogador atual precisa mover um peão com base no lastDiceRollResult
     public NetworkVariable<bool> needsToMovePawn = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+    public NetworkVariable<bool> isGameOver = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
 
     private void Awake()
     {
@@ -42,11 +44,10 @@ public class LudoGameManager : NetworkBehaviour
             allPlayers = PlayerDataManager.Instance.GetAllPlayers();
             InitializeTurnOrder();
             StartFirstGameTurn(); // Modificado para configurar o primeiro turno corretamente
-            
+
             if (allPlayers.Count > 0) //
             {
                 var firstPlayer = allPlayers.First(); //
-                Debug.Log($"[LGM] Primeiro jogador debug: ID={firstPlayer.Value.clientId}, Cor={firstPlayer.Value.color}");
             }
         }
     }
@@ -74,8 +75,6 @@ public class LudoGameManager : NetworkBehaviour
         consecutiveSixes.Value = 0;
         lastDiceRollResult.Value = 0;
         needsToMovePawn.Value = false;
-
-        Debug.Log($"[LGM] Primeiro turno iniciado para: ClientId={currentPlayerTurnId.Value}, Cor={currentPlayerTurnColor.Value}");
     }
 
     // Chamado pelo DiceController (no servidor) após o dado ser rolado
@@ -89,7 +88,6 @@ public class LudoGameManager : NetworkBehaviour
         if (diceResult == 6)
         {
             consecutiveSixes.Value++;
-            Debug.Log($"[LGM] Jogador {currentPlayerTurnId.Value} tirou um 6! (Total de 6s: {consecutiveSixes.Value})");
         }
         // Se não for 6, consecutiveSixes não é incrementado aqui, será resetado se o turno passar.
 
@@ -102,12 +100,14 @@ public class LudoGameManager : NetworkBehaviour
     {
         if (!IsServer) return;
 
+        CheckForWinner(currentPlayerTurnId.Value);
+        if (isGameOver.Value) return;
+
         needsToMovePawn.Value = false; // Ação do peão foi concluída
 
         if (lastDiceRollResult.Value == 6 && consecutiveSixes.Value < 3)
         {
             // Tirou 6 (e não é o terceiro 6 consecutivo), joga novamente.
-            Debug.Log($"[LGM] Jogador {currentPlayerTurnId.Value} ({currentPlayerTurnColor.Value}) tirou 6 e joga novamente.");
             // Prepara para a próxima rolagem do mesmo jogador
             lastDiceRollResult.Value = 0;
             // consecutiveSixes continua incrementado para a próxima rolagem.
@@ -117,17 +117,16 @@ public class LudoGameManager : NetworkBehaviour
             // Se não tirou 6, OU se tirou o terceiro 6 consecutivo, passa o turno.
             if (lastDiceRollResult.Value == 6 && consecutiveSixes.Value >= 3)
             {
-                Debug.Log($"[LGM] Jogador {currentPlayerTurnId.Value} tirou o terceiro 6. Turno passará.");
                 // Algumas regras de Ludo podem ter penalidades aqui (ex: perder todos os 6s, peão volta).
                 // Por enquanto, apenas passa o turno.
             }
             AdvanceToNextPlayerTurn();
         }
     }
-    
+
     private void AdvanceToNextPlayerTurn()
     {
-        if (!IsServer) return;
+        if (!IsServer || isGameOver.Value) return;
 
         currentTurnIndex++;
         if (currentTurnIndex >= playerTurnOrder.Count)
@@ -142,13 +141,11 @@ public class LudoGameManager : NetworkBehaviour
         consecutiveSixes.Value = 0;
         lastDiceRollResult.Value = 0;
         needsToMovePawn.Value = false;
-
-        Debug.Log($"[LGM] Próximo turno: ClientId={currentPlayerTurnId.Value}, Cor={currentPlayerTurnColor.Value}");
     }
 
     // Método público para manter compatibilidade com chamadas existentes se houver
     // Mas a lógica principal de "passar o turno" agora está em PlayerActionCompleted -> AdvanceToNextPlayerTurn
-    public void SetNextTurn() 
+    public void SetNextTurn()
     {
         if (!IsServer) return;
         Debug.LogWarning("[LGM] SetNextTurn() foi chamado diretamente. Isso deve ser gerenciado por PlayerActionCompleted(). Forçando avanço.");
@@ -164,5 +161,67 @@ public class LudoGameManager : NetworkBehaviour
     public PlayerDataManager.PlayerColor GetCurrentPlayerTurnColor()
     {
         return currentPlayerTurnColor.Value;
+    }
+
+    private void CheckForWinner(ulong playerId)
+    {
+        if (!IsServer) return;
+
+        // Se o jogo já acabou, não precisamos verificar de novo.
+        if (isGameOver.Value) return;
+
+        int pawnsAtGoal = 0;
+        const int winningPathIndex = 60; // Onde os peões precisam chegar
+        const int requiredPawns = 4;     // Quantos peões precisam chegar
+
+        // Itera por todos os objetos que o NetworkManager conhece
+        foreach (var netObj in NetworkManager.Singleton.SpawnManager.SpawnedObjects.Values)
+        {
+            // Tenta pegar o componente Pawn do objeto
+            Pawn pawn = netObj.GetComponent<Pawn>();
+
+            // Verifica se é um peão, se pertence ao jogador que estamos checando,
+            // e se ele está no "céu" (índice final do caminho)
+            if (pawn != null && pawn.OwnerClientId == playerId && pawn.CurrentPathIndex.Value == winningPathIndex)
+            {
+                pawnsAtGoal++;
+            }
+        }
+
+        // Se o número de peões no céu for 4 (ou mais, por segurança), temos um vencedor!
+        if (pawnsAtGoal >= requiredPawns)
+        {
+            EndGame(playerId);
+        }
+    }
+    private void EndGame(ulong winnerId)
+    {
+        if (!IsServer) return;
+
+        // 1. "Trava" o estado do jogo
+        isGameOver.Value = true;
+
+        // 2. Pega as informações do vencedor para anunciar
+        PlayerDataManager.PlayerInfo winnerInfo = PlayerDataManager.Instance.GetPlayerInfo(winnerId);
+
+        // 3. Mostra no console do SERVIDOR quem venceu
+        Debug.LogWarning($"!!!!!!!!!! FIM DE JOGO !!!!!!!!!!");
+        Debug.LogWarning($"O Vencedor é o Jogador {winnerId} (Cor: {winnerInfo.color})!");
+        
+        // 4. Envia um comando para TODOS os clientes para que eles também saibam quem venceu
+        AnnounceWinnerClientRpc(winnerId, winnerInfo.color);
+    }
+
+    [ClientRpc]
+    private void AnnounceWinnerClientRpc(ulong winnerId, PlayerDataManager.PlayerColor winnerColor)
+    {
+        // Este código será executado em CADA MÁQUINA (servidor e clientes).
+        // É aqui que você colocaria a lógica para mostrar um pop-up de "Fim de Jogo".
+        // Por enquanto, vamos apenas mostrar no console de cada jogador.
+        string winnerMessage = $"FIM DE JOGO! O jogador {winnerColor.ToString().ToUpper()} VENCEU!";
+        Debug.Log(winnerMessage);
+        
+        // Futuramente, você pode chamar algo como:
+        // UIManager.Instance.ShowGameOverPopup(winnerMessage);
     }
 }

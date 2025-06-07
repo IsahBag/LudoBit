@@ -59,7 +59,6 @@ public class DiceSkinApplier : NetworkBehaviour
             themeToApply = "Standard";
         }
 
-        //Debug.Log($"[DiceSkinApplier] Aplicando tema local '{themeToApply}' ao dado {gameObject.name}.");
         for (int i = 0; i < faceRenderers.Length; i++)
         {
             if (faceRenderers[i] != null)

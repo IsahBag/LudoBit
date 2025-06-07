@@ -35,6 +35,12 @@ public class Pawn : NetworkBehaviour
     // Referência para o script que aplicará a skin
     private PawnSkinApplier _skinApplier;
 
+    public NetworkVariable<Vector3> HomeBasePosition = new NetworkVariable<Vector3>(
+        Vector3.zero, 
+        NetworkVariableReadPermission.Everyone, 
+        NetworkVariableWritePermission.Server
+    );
+
     void Awake()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
@@ -51,14 +57,6 @@ public class Pawn : NetworkBehaviour
 
         // === ADIÇÕES PARA SKIN ===
         _skinApplier = GetComponent<PawnSkinApplier>();
-        if (_skinApplier == null)
-        {
-            Debug.LogError($"[Pawn.cs] ({gameObject.name}, ID: {NetworkObjectId}) _skinApplier (PawnSkinApplier component) NÃO FOI ENCONTRADO no OnNetworkSpawn! Verifique se o script PawnSkinApplier.cs está anexado ao prefab do peão e no mesmo GameObject que este script Pawn.cs.");
-        }
-        else
-        {
-            Debug.Log($"[Pawn.cs] ({gameObject.name}, ID: {NetworkObjectId}) _skinApplier encontrado. IsClient: {IsClient}, IsServer: {IsServer}");
-        }
 
         // Subscreve ao evento de mudança da cor do peão (NetworkVariable)
         OwnerPlayerColor.OnValueChanged += OnPawnColorChanged_ClientSideSkinUpdate;
@@ -70,12 +68,7 @@ public class Pawn : NetworkBehaviour
         {
             if (OwnerPlayerColor.Value != PlayerDataManager.PlayerColor.None)
             {
-                Debug.Log($"[Pawn.cs] ({gameObject.name}, ID: {NetworkObjectId}) Cor ({OwnerPlayerColor.Value}) já definida no OnNetworkSpawn do cliente. Notificando SkinApplier.");
                 NotifySkinApplierIfReady();
-            }
-            else
-            {
-                Debug.Log($"[Pawn.cs] ({gameObject.name}, ID: {NetworkObjectId}) Cor do peão ainda é 'None' no OnNetworkSpawn do cliente. Aguardando OnValueChanged.");
             }
         }
         // === FIM DAS ADIÇÕES PARA SKIN ===
@@ -84,8 +77,6 @@ public class Pawn : NetworkBehaviour
         if (IsServer)
         {
             CurrentGlobalTileId.OnValueChanged += ServerHandleGlobalTileIdChange;
-            // ... (resto da sua lógica de servidor que já estava aqui) ...
-            Debug.Log($"[Pawn {NetworkObjectId} SERVER] Subscrito ao OnValueChanged de CurrentGlobalTileId. GID Atual: {CurrentGlobalTileId.Value}, Estado: {State.Value}");
             if (CurrentGlobalTileId.Value != -1 && (State.Value == PawnState.OnBoard || State.Value == PawnState.InHomeStretch))
             {
                 // ... (sua lógica de registro de tile no servidor)
@@ -143,14 +134,11 @@ public class Pawn : NetworkBehaviour
         if (IsServer)
         {
             OwnerPlayerColor.Value = color; // Define a NetworkVariable que será sincronizada
-            Debug.Log($"[Pawn.cs SERVER] ({gameObject.name}, ID: {NetworkObjectId}) InitializePawn - OwnerPlayerColor definida para: {color}");
         }
     }
 
     private void OnPawnColorChanged_ClientSideSkinUpdate(PlayerDataManager.PlayerColor previousValue, PlayerDataManager.PlayerColor newValue)
     {
-        Debug.Log($"[Pawn.cs CLIENT] ({gameObject.name}, ID: {NetworkObjectId}) OnPawnColorChanged_ClientSideSkinUpdate EXECUTADO. Cor Anterior: {previousValue}, Nova Cor: {newValue}.");
-
         // A aplicação da skin é um efeito visual do cliente
         if (IsClient) // Redundante se o evento só é inscrito no cliente, mas seguro
         {
@@ -168,12 +156,8 @@ public class Pawn : NetworkBehaviour
             gameObject.name = $"Pawn_{OwnerPlayerColor.Value}_{NetworkObjectId}"; // Adiciona ID para unicidade
         }
 
-        // Log para verificar o estado antes de chamar o applier
-        Debug.Log($"[Pawn.cs] ({gameObject.name}) Em NotifySkinApplierIfReady. _skinApplier é nulo? {(_skinApplier == null)}. Cor do Peão: {OwnerPlayerColor.Value}. IsClient: {IsClient}");
-
         if (_skinApplier != null && OwnerPlayerColor.Value != PlayerDataManager.PlayerColor.None)
         {
-            Debug.Log($"[Pawn.cs] ({gameObject.name}) >>> NOTIFICANDO _skinApplier.AttemptApplySkin(). Cor: {OwnerPlayerColor.Value}.");
             _skinApplier.AttemptApplySkin();
         }
         else
@@ -190,7 +174,6 @@ public class Pawn : NetworkBehaviour
     {
         // Este método é chamado no servidor quando CurrentGlobalTileId.Value muda.
         if (!IsServer) return; // Segurança extra
-        Debug.Log($"[Pawn {NetworkObjectId} SERVER] ServerHandleGlobalTileIdChange disparado. GID Anterior: {previousGlobalId}, GID Novo: {newGlobalId}, Estado Atual: {State.Value}");
 
         if (TileManager.Instance == null)
         {
@@ -204,7 +187,6 @@ public class Pawn : NetworkBehaviour
             TileInfo oldTile = TileManager.Instance.GetTileInfo(previousGlobalId);
             if (oldTile != null)
             {
-                Debug.Log($"[Pawn {NetworkObjectId} SERVER] Removendo do TileInfo '{oldTile.gameObject.name}' (GID: {previousGlobalId}).");
                 oldTile.RemovePawnFromList(this);
             }
             else
@@ -219,7 +201,6 @@ public class Pawn : NetworkBehaviour
             TileInfo newTile = TileManager.Instance.GetTileInfo(newGlobalId);
             if (newTile != null)
             {
-                Debug.Log($"[Pawn {NetworkObjectId} SERVER] Adicionando ao TileInfo '{newTile.gameObject.name}' (GID: {newGlobalId}). Estado: {State.Value}");
                 newTile.AddPawnToList(this);
             }
             else
@@ -247,7 +228,6 @@ public class Pawn : NetworkBehaviour
                     if (baseSlotTransform != null)
                     {
                         transform.position = baseSlotTransform.position;
-                        Debug.Log($"[Pawn {NetworkObjectId} Client] Initial visual placement in base slot: {transform.position}");
                     }
                     else
                     {
@@ -320,7 +300,6 @@ public class Pawn : NetworkBehaviour
             if (CurrentPathIndex.Value >= 0 && CurrentPathIndex.Value < pc.path.Length)
             {
                 transform.position = pc.path[CurrentPathIndex.Value].position;
-                Debug.Log($"[Pawn {NetworkObjectId} Client] Snap updated position to PathIndex: {CurrentPathIndex.Value}, Pos: {transform.position}");
             }
             else if (CurrentPathIndex.Value != -1) // -1 is base, ignore
             {
@@ -343,7 +322,6 @@ public class Pawn : NetworkBehaviour
         CurrentPathIndex.Value = -1;
         CurrentGlobalTileId.Value = -1; // Esta atribuição dispara o OnValueChanged [cite: 187]
 
-        Debug.Log($"[Pawn {NetworkObjectId} - Server] Peão enviado para a base. Novo estado: {State.Value}, PathIndex: {CurrentPathIndex.Value}, GlobalTileID: {CurrentGlobalTileId.Value}.");
         TeleportPawnVisualClientRpc(basePosition, PawnState.InBase);
     }
 
@@ -360,7 +338,6 @@ public class Pawn : NetworkBehaviour
             CurrentGlobalTileId.Value = initialGlobalTileId; // Esta atribuição dispara o OnValueChanged [cite: 191]
 
             AnimateMoveOnPathClientRpc(-1, initialPathIndex, true, PawnState.OnBoard);
-            Debug.Log($"[Pawn {NetworkObjectId} - Server] Movido da base para path index {CurrentPathIndex.Value}, GlobalTileID: {CurrentGlobalTileId.Value}.");
         }
     }
 
@@ -390,24 +367,13 @@ public class Pawn : NetworkBehaviour
         if (CurrentPathIndex.Value == finishedPathIndex)
         {
             State.Value = PawnState.Finished;
-            Debug.Log($"[Pawn {NetworkObjectId} - Server] CHEGOU AO FIM! PathIndex: {CurrentPathIndex.Value}");
-            // Se finalizado, CurrentGlobalTileId.Value pode se tornar -1 ou um ID especial.
-            // Se se tornar -1, ServerHandleGlobalTileIdChange o removerá do último tile.
-            // Se você quiser que ele seja removido do tile final mesmo que GID não mude para -1:
-            // if (TileManager.Instance != null && newGlobalId != -1)
-            // {
-            //      TileInfo finalTile = TileManager.Instance.GetTileInfo(newGlobalId);
-            //      finalTile?.RemovePawnFromList(this);
-            // }
         }
         AnimateMoveOnPathClientRpc(previousPathIndexOnServer, CurrentPathIndex.Value, false, State.Value);
-        Debug.Log($"[Pawn {NetworkObjectId} - Server] Movido {steps} casas de {previousPathIndexOnServer} para path index {CurrentPathIndex.Value}, GlobalTileID: {CurrentGlobalTileId.Value}, Estado: {State.Value}");
     }
 
     [ClientRpc]
     private void TeleportPawnVisualClientRpc(Vector3 newPosition, PawnState serverState)
     {
-        Debug.Log($"[Pawn {NetworkObjectId} (Cliente {NetworkManager.Singleton?.LocalClientId})] TeleportPawnVisualClientRpc. IsOwner: {IsOwner}, Nova Posição: {newPosition}, Estado Servidor: {serverState}");
         if (_animationCoroutine != null)
         {
             StopCoroutine(_animationCoroutine);
@@ -417,8 +383,7 @@ public class Pawn : NetworkBehaviour
 
         if (serverState == PawnState.Finished)
         {
-            gameObject.SetActive(false); // Or some other visual indication
-            Debug.Log($"[Pawn {NetworkObjectId} Client] Teleported and set to Finished. Deactivating GameObject.");
+            gameObject.SetActive(false);
         }
         else if (gameObject.activeSelf == false && serverState != PawnState.Finished)
         {
@@ -429,7 +394,6 @@ public class Pawn : NetworkBehaviour
     [ClientRpc]
     private void AnimateMoveOnPathClientRpc(int serverPreviousPathIndex, int serverTargetPathIndex, bool isComingFromBase, PawnState serverFinalState)
     {
-        Debug.Log($"[Pawn {NetworkObjectId} (Cliente {NetworkManager.Singleton?.LocalClientId})] AnimateMoveOnPathClientRpc. From: {serverPreviousPathIndex} To: {serverTargetPathIndex}, FromBase: {isComingFromBase}, FinalState: {serverFinalState}");
         if (_animationCoroutine != null)
         {
             StopCoroutine(_animationCoroutine);
@@ -468,7 +432,6 @@ public class Pawn : NetworkBehaviour
     {
         if (state == PawnState.Finished)
         {
-            Debug.Log($"[Pawn {NetworkObjectId} Client] Pawn has finished. Deactivating GameObject.");
             gameObject.SetActive(false);
         }
     }
@@ -589,12 +552,18 @@ public class Pawn : NetworkBehaviour
         return null;
     }
 
-
     public void SetSelected(bool isSelected)
     {
         if (spriteRenderer != null)
         {
             spriteRenderer.color = isSelected ? Color.yellow : originalColor;
         }
+    }
+
+    public void Server_SetHomeBasePosition(Vector3 position)
+    {
+        if (!IsServer) return;
+
+        HomeBasePosition.Value = position;
     }
 }

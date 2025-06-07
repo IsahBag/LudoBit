@@ -72,7 +72,6 @@ public class LocalSkinManager : MonoBehaviour
             Debug.LogWarning($"[LocalSkinManager] Informações do jogador local ({localClientId}) não encontradas no PlayerDataManager. Usando 'Standard'.");
         }
 
-        Debug.Log($"[LocalSkinManager] Skin do jogador local ({localClientId}) definida como: '{_localPlayerSelectedSkin}'.");
         _isInitialized = true; // Marca como inicializado
         ApplySkinToBoard();
 
@@ -95,10 +94,6 @@ public class LocalSkinManager : MonoBehaviour
             if (boardRenderer.sprite == null)
             {
                 Debug.LogWarning($"[LocalSkinManager] Não foi possível carregar o fundo do tabuleiro para a skin local: '{_localPlayerSelectedSkin}'. Verifique o caminho em Resources e o nome do arquivo 'background'.");
-            }
-            else
-            {
-                Debug.Log($"[LocalSkinManager] Tabuleiro local atualizado com skin: '{_localPlayerSelectedSkin}'.");
             }
         }
         else

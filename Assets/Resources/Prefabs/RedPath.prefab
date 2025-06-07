@@ -46,6 +46,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 29
+  pawnsOnThisTile: []
 --- !u!1 &381882098745508578
 GameObject:
   m_ObjectHideFlags: 0
@@ -92,6 +93,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 54
+  pawnsOnThisTile: []
 --- !u!1 &465558277328868349
 GameObject:
   m_ObjectHideFlags: 0
@@ -138,6 +140,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 21
+  pawnsOnThisTile: []
 --- !u!1 &1048360061049828700
 GameObject:
   m_ObjectHideFlags: 0
@@ -184,6 +187,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 39
+  pawnsOnThisTile: []
 --- !u!1 &1225555812632572172
 GameObject:
   m_ObjectHideFlags: 0
@@ -230,6 +234,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 32
+  pawnsOnThisTile: []
 --- !u!1 &1463037717910176010
 GameObject:
   m_ObjectHideFlags: 0
@@ -276,6 +281,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 31
+  pawnsOnThisTile: []
 --- !u!1 &1675881946368577428
 GameObject:
   m_ObjectHideFlags: 0
@@ -322,6 +328,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 41
+  pawnsOnThisTile: []
 --- !u!1 &1743932518215707659
 GameObject:
   m_ObjectHideFlags: 0
@@ -368,6 +375,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 52
+  pawnsOnThisTile: []
 --- !u!1 &1952234807901232988
 GameObject:
   m_ObjectHideFlags: 0
@@ -414,6 +422,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 42
+  pawnsOnThisTile: []
 --- !u!1 &2351378560435811245
 GameObject:
   m_ObjectHideFlags: 0
@@ -460,6 +469,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 35
+  pawnsOnThisTile: []
 --- !u!1 &2486045611808986695
 GameObject:
   m_ObjectHideFlags: 0
@@ -506,6 +516,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 44
+  pawnsOnThisTile: []
 --- !u!1 &2491640534496834508
 GameObject:
   m_ObjectHideFlags: 0
@@ -552,6 +563,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 28
+  pawnsOnThisTile: []
 --- !u!1 &2817597768626216785
 GameObject:
   m_ObjectHideFlags: 0
@@ -598,6 +610,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 53
+  pawnsOnThisTile: []
 --- !u!1 &3105746196478053336
 GameObject:
   m_ObjectHideFlags: 0
@@ -644,6 +657,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 1
   globalTileId: 15
+  pawnsOnThisTile: []
 --- !u!1 &3168772484250016720
 GameObject:
   m_ObjectHideFlags: 0
@@ -690,6 +704,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 7
+  pawnsOnThisTile: []
 --- !u!1 &3279881964894684474
 GameObject:
   m_ObjectHideFlags: 0
@@ -699,6 +714,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2269069906482355646}
+  - component: {fileID: 4865697993942713823}
   m_Layer: 0
   m_Name: 59
   m_TagString: Untagged
@@ -721,6 +737,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1134023233962889330}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4865697993942713823
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3279881964894684474}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7eb9e9ebcb63f7843943b5f72c274a44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  isSafeSquare: 1
+  globalTileId: 100
+  pawnsOnThisTile: []
 --- !u!1 &3354854838665716619
 GameObject:
   m_ObjectHideFlags: 0
@@ -767,6 +798,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 27
+  pawnsOnThisTile: []
 --- !u!1 &3523707221531539683
 GameObject:
   m_ObjectHideFlags: 0
@@ -813,6 +845,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 56
+  pawnsOnThisTile: []
 --- !u!1 &3586154708237580239
 GameObject:
   m_ObjectHideFlags: 0
@@ -859,6 +892,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 55
+  pawnsOnThisTile: []
 --- !u!1 &3692616862327056617
 GameObject:
   m_ObjectHideFlags: 0
@@ -905,6 +939,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 24
+  pawnsOnThisTile: []
 --- !u!1 &3864442662108794012
 GameObject:
   m_ObjectHideFlags: 0
@@ -951,6 +986,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 9
+  pawnsOnThisTile: []
 --- !u!1 &4025493910865248405
 GameObject:
   m_ObjectHideFlags: 0
@@ -1089,6 +1125,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 48
+  pawnsOnThisTile: []
 --- !u!1 &4476984445989980873
 GameObject:
   m_ObjectHideFlags: 0
@@ -1135,6 +1172,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 2
+  pawnsOnThisTile: []
 --- !u!1 &4528146186011710320
 GameObject:
   m_ObjectHideFlags: 0
@@ -1144,6 +1182,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6606927046561637020}
+  - component: {fileID: 1050778237967220298}
   m_Layer: 0
   m_Name: 57
   m_TagString: Untagged
@@ -1166,6 +1205,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1134023233962889330}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1050778237967220298
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4528146186011710320}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7eb9e9ebcb63f7843943b5f72c274a44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  isSafeSquare: 1
+  globalTileId: 100
+  pawnsOnThisTile: []
 --- !u!1 &4577657631758211492
 GameObject:
   m_ObjectHideFlags: 0
@@ -1212,6 +1266,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 11
+  pawnsOnThisTile: []
 --- !u!1 &4672446938405680838
 GameObject:
   m_ObjectHideFlags: 0
@@ -1258,6 +1313,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 16
+  pawnsOnThisTile: []
 --- !u!1 &4689478896764841490
 GameObject:
   m_ObjectHideFlags: 0
@@ -1304,6 +1360,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 36
+  pawnsOnThisTile: []
 --- !u!1 &4974522711672846341
 GameObject:
   m_ObjectHideFlags: 0
@@ -1350,6 +1407,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 38
+  pawnsOnThisTile: []
 --- !u!1 &5091101600677990826
 GameObject:
   m_ObjectHideFlags: 0
@@ -1396,6 +1454,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 43
+  pawnsOnThisTile: []
 --- !u!1 &5126175356085036435
 GameObject:
   m_ObjectHideFlags: 0
@@ -1405,6 +1464,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 8373847028128627263}
+  - component: {fileID: 4104246504172624961}
   m_Layer: 0
   m_Name: 56
   m_TagString: Untagged
@@ -1427,6 +1487,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1134023233962889330}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &4104246504172624961
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5126175356085036435}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7eb9e9ebcb63f7843943b5f72c274a44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  isSafeSquare: 1
+  globalTileId: 100
+  pawnsOnThisTile: []
 --- !u!1 &5232442827890138520
 GameObject:
   m_ObjectHideFlags: 0
@@ -1473,6 +1548,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 23
+  pawnsOnThisTile: []
 --- !u!1 &5421327286720986460
 GameObject:
   m_ObjectHideFlags: 0
@@ -1519,6 +1595,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 19
+  pawnsOnThisTile: []
 --- !u!1 &5514023031533384081
 GameObject:
   m_ObjectHideFlags: 0
@@ -1565,6 +1642,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 25
+  pawnsOnThisTile: []
 --- !u!1 &5757526275939575266
 GameObject:
   m_ObjectHideFlags: 0
@@ -1611,6 +1689,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 49
+  pawnsOnThisTile: []
 --- !u!1 &5810942429808999734
 GameObject:
   m_ObjectHideFlags: 0
@@ -1657,6 +1736,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 8
+  pawnsOnThisTile: []
 --- !u!1 &5813590045906669457
 GameObject:
   m_ObjectHideFlags: 0
@@ -1666,6 +1746,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3298267153647329176}
+  - component: {fileID: 7873035212073174580}
   m_Layer: 0
   m_Name: 60
   m_TagString: Untagged
@@ -1688,6 +1769,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1134023233962889330}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7873035212073174580
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5813590045906669457}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7eb9e9ebcb63f7843943b5f72c274a44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  isSafeSquare: 1
+  globalTileId: 100
+  pawnsOnThisTile: []
 --- !u!1 &5898059485841935621
 GameObject:
   m_ObjectHideFlags: 0
@@ -1734,6 +1830,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 46
+  pawnsOnThisTile: []
 --- !u!1 &6216688122177328258
 GameObject:
   m_ObjectHideFlags: 0
@@ -1780,6 +1877,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 4
+  pawnsOnThisTile: []
 --- !u!1 &6322299249047342130
 GameObject:
   m_ObjectHideFlags: 0
@@ -1826,6 +1924,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 12
+  pawnsOnThisTile: []
 --- !u!1 &6402714819702848127
 GameObject:
   m_ObjectHideFlags: 0
@@ -1835,6 +1934,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5284008903746574685}
+  - component: {fileID: 7703646722561211368}
   m_Layer: 0
   m_Name: 58
   m_TagString: Untagged
@@ -1857,6 +1957,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1134023233962889330}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7703646722561211368
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6402714819702848127}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7eb9e9ebcb63f7843943b5f72c274a44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  isSafeSquare: 1
+  globalTileId: 100
+  pawnsOnThisTile: []
 --- !u!1 &6443097740517734460
 GameObject:
   m_ObjectHideFlags: 0
@@ -1903,6 +2018,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 47
+  pawnsOnThisTile: []
 --- !u!1 &6457398902476739774
 GameObject:
   m_ObjectHideFlags: 0
@@ -1949,6 +2065,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 26
+  pawnsOnThisTile: []
 --- !u!1 &6480605939305550796
 GameObject:
   m_ObjectHideFlags: 0
@@ -1995,6 +2112,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 22
+  pawnsOnThisTile: []
 --- !u!1 &6496795091234108439
 GameObject:
   m_ObjectHideFlags: 0
@@ -2041,6 +2159,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 50
+  pawnsOnThisTile: []
 --- !u!1 &6626329112357672027
 GameObject:
   m_ObjectHideFlags: 0
@@ -2087,6 +2206,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 13
+  pawnsOnThisTile: []
 --- !u!1 &7068933220942270952
 GameObject:
   m_ObjectHideFlags: 0
@@ -2133,6 +2253,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 18
+  pawnsOnThisTile: []
 --- !u!1 &7171680082737601035
 GameObject:
   m_ObjectHideFlags: 0
@@ -2179,6 +2300,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 20
+  pawnsOnThisTile: []
 --- !u!1 &7218931048523942415
 GameObject:
   m_ObjectHideFlags: 0
@@ -2225,6 +2347,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 30
+  pawnsOnThisTile: []
 --- !u!1 &7552083015145552023
 GameObject:
   m_ObjectHideFlags: 0
@@ -2271,6 +2394,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 17
+  pawnsOnThisTile: []
 --- !u!1 &7598882436148024100
 GameObject:
   m_ObjectHideFlags: 0
@@ -2317,6 +2441,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 45
+  pawnsOnThisTile: []
 --- !u!1 &7740068573207507486
 GameObject:
   m_ObjectHideFlags: 0
@@ -2363,6 +2488,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 51
+  pawnsOnThisTile: []
 --- !u!1 &7795786074085309149
 GameObject:
   m_ObjectHideFlags: 0
@@ -2409,6 +2535,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 40
+  pawnsOnThisTile: []
 --- !u!1 &8022495784592059117
 GameObject:
   m_ObjectHideFlags: 0
@@ -2455,6 +2582,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 33
+  pawnsOnThisTile: []
 --- !u!1 &8107541403065847894
 GameObject:
   m_ObjectHideFlags: 0
@@ -2501,6 +2629,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 5
+  pawnsOnThisTile: []
 --- !u!1 &8304624014527031709
 GameObject:
   m_ObjectHideFlags: 0
@@ -2547,6 +2676,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 1
+  pawnsOnThisTile: []
 --- !u!1 &8306248945295040796
 GameObject:
   m_ObjectHideFlags: 0
@@ -2593,6 +2723,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 34
+  pawnsOnThisTile: []
 --- !u!1 &8319283885785481931
 GameObject:
   m_ObjectHideFlags: 0
@@ -2639,6 +2770,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 3
+  pawnsOnThisTile: []
 --- !u!1 &8859676946710265891
 GameObject:
   m_ObjectHideFlags: 0
@@ -2685,6 +2817,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 10
+  pawnsOnThisTile: []
 --- !u!1 &8863723595262612736
 GameObject:
   m_ObjectHideFlags: 0
@@ -2731,6 +2864,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 6
+  pawnsOnThisTile: []
 --- !u!1 &8977997403368699358
 GameObject:
   m_ObjectHideFlags: 0
@@ -2777,6 +2911,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   isSafeSquare: 0
   globalTileId: 37
+  pawnsOnThisTile: []
 --- !u!1 &9209390504680200834
 GameObject:
   m_ObjectHideFlags: 0
@@ -2786,6 +2921,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5973228655503478840}
+  - component: {fileID: 2252186227944822523}
   m_Layer: 0
   m_Name: 61
   m_TagString: Untagged
@@ -2808,3 +2944,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1134023233962889330}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2252186227944822523
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9209390504680200834}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7eb9e9ebcb63f7843943b5f72c274a44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  isSafeSquare: 1
+  globalTileId: 100
+  pawnsOnThisTile: []

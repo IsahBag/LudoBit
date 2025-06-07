@@ -43,8 +43,6 @@ public class LoginManager : MonoBehaviour
         string jsonData = JsonUtility.ToJson(requestData);
         byte[] postData = System.Text.Encoding.UTF8.GetBytes(jsonData);
 
-        Debug.Log("JSON sendo enviado: " + jsonData);
-
         using (UnityWebRequest request = new UnityWebRequest(apiUrl, "POST"))
         {
             request.uploadHandler = new UploadHandlerRaw(postData);
@@ -54,9 +52,7 @@ public class LoginManager : MonoBehaviour
             yield return request.SendWebRequest();
 
             if (request.result == UnityWebRequest.Result.Success)
-            {
-                Debug.Log("Resposta completa: " + request.downloadHandler.text);
-                
+            {          
                 // Verifica se o JSON é válido antes de carregar
                 if (!string.IsNullOrEmpty(request.downloadHandler.text) && 
                     request.downloadHandler.text != "{}")

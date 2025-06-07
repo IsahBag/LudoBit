@@ -16,7 +16,6 @@ public class PawnSkinApplier : NetworkBehaviour
 
     void Awake()
     {
-        Debug.Log($"[PawnSkinApplier] AWAKE EXECUTADO para: {gameObject.name}, IsClient: {IsClient}, IsOwner: {IsOwner}");
         if (pawnSpriteRenderer == null)
             Debug.LogError($"[PawnSkinApplier] ({gameObject.name}) Componente SpriteRenderer não encontrado!", this);
         if (pawnScript == null)
@@ -25,7 +24,6 @@ public class PawnSkinApplier : NetworkBehaviour
 
     public void AttemptApplySkin()
     {
-        Debug.Log($"[PawnSkinApplier] ({gameObject.name}) AttemptApplySkin chamado. colorIsInitialized antes: {colorIsInitialized}");
         colorIsInitialized = true;
         ApplySkinWithLocalTheme();
     }
@@ -34,7 +32,6 @@ public class PawnSkinApplier : NetworkBehaviour
     {
         if (!colorIsInitialized)
         {
-            //Debug.Log($"[PawnSkinApplier] ({gameObject.name}) Cor não inicializada em ApplySkinWithLocalTheme. Retornando.");
             return;
         }
         if (pawnSpriteRenderer == null || pawnScript == null)
@@ -50,9 +47,6 @@ public class PawnSkinApplier : NetworkBehaviour
             return;
         }
 
-        // LOG IMPORTANTE #1: Qual skin o LocalSkinManager pensa que o jogador local tem?
-        Debug.Log($"[PawnSkinApplier] ({gameObject.name}) Verificação de LocalSkinManager OK. LocalPlayerSelectedSkin é: '{LocalSkinManager.Instance.LocalPlayerSelectedSkin}'");
-
         PlayerDataManager.PlayerColor colorEnum = pawnScript.OwnerPlayerColor.Value;
         if (colorEnum == PlayerDataManager.PlayerColor.None)
         {
@@ -62,9 +56,6 @@ public class PawnSkinApplier : NetworkBehaviour
 
         string themeToApply = LocalSkinManager.Instance.LocalPlayerSelectedSkin;
         string colorString = ConvertPlayerColorToString(colorEnum);
-
-        // LOG IMPORTANTE #2: Quais são os valores finais antes de carregar o sprite?
-        Debug.Log($"[PawnSkinApplier] ({gameObject.name}) Valores Finais para Carregar Sprite -> Tema a Aplicar: '{themeToApply}', String da Cor: '{colorString}' (Enum: {colorEnum})");
 
         if (string.IsNullOrEmpty(colorString))
         {
@@ -89,8 +80,6 @@ public class PawnSkinApplier : NetworkBehaviour
         }
         else
         {
-            Debug.Log($"[PawnSkinApplier] ({gameObject.name}) Skin de peão '{themeToApply}' (Cor: {colorString}) aplicada. Nome do Sprite: {loadedSprite.name}");
-
             if (string.Equals(themeToApply, "StarWars", System.StringComparison.InvariantCultureIgnoreCase))
             {
                 // Se a skin for "StarWars", aplica a escala customizada

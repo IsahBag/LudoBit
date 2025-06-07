@@ -16,6 +16,14 @@ public class DiceController : NetworkBehaviour
     [Header("Referências")]
     [SerializeField] private List<SpriteRenderer> faceRenderers = new List<SpriteRenderer>();
 
+    [Header("Controle de Debug")]
+    [Tooltip("Se marcado, o dado usará o valor definido em 'valorManualDoDado' em vez de um valor aleatório.")]
+    [SerializeField] private bool ativarControleManual = false;
+
+    [Tooltip("O valor que o dado terá quando o controle manual estiver ativo. Deve ser entre 1 e 6.")]
+    [Range(1, 6)]
+    [SerializeField] private int valorManualDoDado = 6;
+
     private NetworkVariable<int> currentValue = new NetworkVariable<int>(1);
     private NetworkVariable<bool> isRolling = new NetworkVariable<bool>(false);
     // private NetworkVariable<ulong> ownerClientId = new NetworkVariable<ulong>(); // This seems unused if OwnerClientId property is used
@@ -37,7 +45,6 @@ public class DiceController : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
-        Debug.Log($"[DiceController] OnNetworkSpawn for {gameObject.name} (ID: {NetworkObjectId}) IsOwner: {IsOwner}, OwnerClientId: {OwnerClientId}");
         diceCollider.enabled = IsOwner;
 
         LoadAndConfigureFaces();
@@ -113,7 +120,6 @@ public class DiceController : NetworkBehaviour
     void DetectClickedObject2D()
     {
         Vector2 mousePosition = Camera.main.ScreenToWorldPoint(Input.mousePosition);
-        Debug.Log(mousePosition);
     }
 
     private void HandleHoverAndClick()
@@ -141,7 +147,6 @@ public class DiceController : NetworkBehaviour
     {
         float visualDuration = 1.5f; // Can be same as server or slightly different
         float elapsed = 0f;
-        Debug.Log($"[DiceController {NetworkObjectId}] Client visual animation started.");
         while (isRolling.Value && elapsed < visualDuration) // Stop if server finishes roll early
         {
             int randomFace = UnityEngine.Random.Range(0, 6);
@@ -149,7 +154,6 @@ public class DiceController : NetworkBehaviour
             yield return new WaitForSeconds(rollAnimationSpeed);
             elapsed += rollAnimationSpeed;
         }
-        Debug.Log($"[DiceController {NetworkObjectId}] Client visual animation ended. Waiting for final value.");
         // The final face will be set by currentValue.OnValueChanged
     }
 
@@ -157,17 +161,26 @@ public class DiceController : NetworkBehaviour
     private IEnumerator RollAnimationCoroutine_ServerLogic()
     {
         float duration = 1.5f;
-        //float elapsed = 0f;
 
-        // Optional: If you want the server to also show quick face changes during its logic phase
-        // (independent of what clients see via RollAnimationCoroutine_VisualOnly)
-        // you can add a visual loop here too. For simplicity, we assume server focuses on logic.
-        // For now, just wait for the duration.
         yield return new WaitForSeconds(duration);
 
-        // This block only executes on the server
-        currentValue.Value = UnityEngine.Random.Range(1, 7);
-        //currentValue.Value = 6; //For debug purposes only
+        // --- INÍCIO DA LÓGICA DE DEBUG ---
+
+        // Esta lógica só roda no servidor
+        if (ativarControleManual)
+        {
+            // Se o controle manual estiver ativo, usa o valor que definimos
+            currentValue.Value = valorManualDoDado;
+            Debug.LogWarning($"[DADO DEBUG] Controle manual ATIVO. Forçando o valor: {currentValue.Value}");
+        }
+        else
+        {
+            // Se não, usa a lógica aleatória original
+            currentValue.Value = UnityEngine.Random.Range(1, 7);
+        }
+
+        // --- FIM DA LÓGICA DE DEBUG ---
+
         // IMPORTANT: Call LGM to process result BEFORE setting isRolling to false,
         // so LGM knows the roll value that corresponds to this "action phase".
         LudoGameManager.Instance.ProcessDiceRollResult(currentValue.Value);
