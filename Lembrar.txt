@@ -1,0 +1,5 @@
+Adicionar + e -
+Pular o jogador
+Ganhar mais um roll
+Remover o botão e adicionar o reroll
+Muda o turno e muda a peça

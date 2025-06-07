@@ -1,0 +1,569 @@
+using Unity.Netcode;
+using UnityEngine;
+using System.Collections; // Required for Coroutines
+using System.Collections.Generic; // Required for Dictionary (for PlayerController cache)
+
+public class Pawn : NetworkBehaviour
+{
+    public enum PawnState
+    {
+        InBase,
+        OnBoard,
+        InHomeStretch, // Reta final específica da cor
+        Finished
+    }
+
+    public NetworkVariable<PawnState> State = new NetworkVariable<PawnState>(PawnState.InBase, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    public NetworkVariable<int> CurrentPathIndex = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    public NetworkVariable<int> CurrentGlobalTileId = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+    private SpriteRenderer spriteRenderer;
+    private Color originalColor;
+
+    // For client-side animation
+    public float moveSpeed = 8f; // Tiles per second for animation
+    private Coroutine _animationCoroutine;
+    private PlayerController _cachedOwnerPlayerController;
+
+    public NetworkVariable<PlayerDataManager.PlayerColor> OwnerPlayerColor =
+        new NetworkVariable<PlayerDataManager.PlayerColor>(
+            PlayerDataManager.PlayerColor.None, // Valor inicial padrão
+            NetworkVariableReadPermission.Everyone, // Todos podem ler
+            NetworkVariableWritePermission.Server // Apenas o servidor pode escrever
+        );
+
+    // Referência para o script que aplicará a skin
+    private PawnSkinApplier _skinApplier;
+
+    public NetworkVariable<Vector3> HomeBasePosition = new NetworkVariable<Vector3>(
+        Vector3.zero, 
+        NetworkVariableReadPermission.Everyone, 
+        NetworkVariableWritePermission.Server
+    );
+
+    void Awake()
+    {
+        spriteRenderer = GetComponent<SpriteRenderer>();
+        if (spriteRenderer != null)
+        {
+            originalColor = spriteRenderer.color;
+        }
+    }
+
+    public override void OnNetworkSpawn()
+    {
+        base.OnNetworkSpawn();
+        if (spriteRenderer == null) spriteRenderer = GetComponent<SpriteRenderer>();
+
+        // === ADIÇÕES PARA SKIN ===
+        _skinApplier = GetComponent<PawnSkinApplier>();
+
+        // Subscreve ao evento de mudança da cor do peão (NetworkVariable)
+        OwnerPlayerColor.OnValueChanged += OnPawnColorChanged_ClientSideSkinUpdate;
+
+        // Se este script estiver rodando em um cliente E a cor do peão já estiver definida
+        // (ex: o peão foi spawnado e a NetworkVariable OwnerPlayerColor já tem seu valor inicial sincronizado),
+        // tenta aplicar a skin imediatamente.
+        if (IsClient)
+        {
+            if (OwnerPlayerColor.Value != PlayerDataManager.PlayerColor.None)
+            {
+                NotifySkinApplierIfReady();
+            }
+        }
+        // === FIM DAS ADIÇÕES PARA SKIN ===
+
+        // SUA LÓGICA EXISTENTE DE OnNetworkSpawn (Servidor)
+        if (IsServer)
+        {
+            CurrentGlobalTileId.OnValueChanged += ServerHandleGlobalTileIdChange;
+            if (CurrentGlobalTileId.Value != -1 && (State.Value == PawnState.OnBoard || State.Value == PawnState.InHomeStretch))
+            {
+                // ... (sua lógica de registro de tile no servidor)
+            }
+        }
+
+        // SUA LÓGICA EXISTENTE DE OnNetworkSpawn (Cliente - Visuals)
+        if (IsClient)
+        {
+            State.OnValueChanged += OnStateChanged_Client;
+            CurrentPathIndex.OnValueChanged += OnPathIndexChanged_Client;
+            StartCoroutine(DelayedInitialVisualUpdate());
+        }
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        if (IsServer)
+        {
+            CurrentGlobalTileId.OnValueChanged -= ServerHandleGlobalTileIdChange;
+            if (TileManager.Instance != null && CurrentGlobalTileId.Value != -1)
+            {
+                TileInfo lastKnownTile = TileManager.Instance.GetTileInfo(CurrentGlobalTileId.Value);
+                lastKnownTile?.RemovePawnFromList(this);
+            }
+        }
+
+        if (IsClient)
+        {
+            State.OnValueChanged -= OnStateChanged_Client;
+            CurrentPathIndex.OnValueChanged -= OnPathIndexChanged_Client;
+        }
+        if (_animationCoroutine != null)
+        {
+            StopCoroutine(_animationCoroutine);
+            _animationCoroutine = null;
+        }
+
+        // === ADIÇÃO PARA SKIN ===
+        if (OwnerPlayerColor != null) // Boa prática checar se não é nulo
+        {
+            OwnerPlayerColor.OnValueChanged -= OnPawnColorChanged_ClientSideSkinUpdate;
+        }
+        base.OnNetworkDespawn();
+    }
+
+    public void InitializePawn(PlayerDataManager.PlayerColor color)
+    {
+        // Esta propriedade local 'PawnColor' pode se tornar redundante.
+        // A cor principal agora será lida de OwnerPlayerColor.Value.
+        // Se você ainda precisar de PawnColor por algum motivo interno que não seja sincronização,
+        // você pode mantê-la e defini-la no OnValueChanged de OwnerPlayerColor.
+        // PawnColor = color; // Se ainda precisar dela localmente por algum motivo não sincronizado.
+
+        if (IsServer)
+        {
+            OwnerPlayerColor.Value = color; // Define a NetworkVariable que será sincronizada
+        }
+    }
+
+    private void OnPawnColorChanged_ClientSideSkinUpdate(PlayerDataManager.PlayerColor previousValue, PlayerDataManager.PlayerColor newValue)
+    {
+        // A aplicação da skin é um efeito visual do cliente
+        if (IsClient) // Redundante se o evento só é inscrito no cliente, mas seguro
+        {
+            NotifySkinApplierIfReady();
+        }
+    }
+
+    private void NotifySkinApplierIfReady()
+    {
+        if (this == null || gameObject == null) return; // Objeto pode ter sido destruído
+
+        // Atualiza o nome do GameObject para facilitar o debug na hierarquia
+        if (OwnerPlayerColor.Value != PlayerDataManager.PlayerColor.None)
+        {
+            gameObject.name = $"Pawn_{OwnerPlayerColor.Value}_{NetworkObjectId}"; // Adiciona ID para unicidade
+        }
+
+        if (_skinApplier != null && OwnerPlayerColor.Value != PlayerDataManager.PlayerColor.None)
+        {
+            _skinApplier.AttemptApplySkin();
+        }
+        else
+        {
+            if (_skinApplier == null)
+            {
+                Debug.LogWarning($"[Pawn.cs] ({gameObject.name}) _skinApplier é NULO em NotifySkinApplierIfReady. Skin não será aplicada pelo Pawn.cs.");
+            }
+            // Não é necessariamente um aviso se a cor for None, pois OnValueChanged pode ser chamado com None inicialmente.
+        }
+    }
+
+    private void ServerHandleGlobalTileIdChange(int previousGlobalId, int newGlobalId)
+    {
+        // Este método é chamado no servidor quando CurrentGlobalTileId.Value muda.
+        if (!IsServer) return; // Segurança extra
+
+        if (TileManager.Instance == null)
+        {
+            Debug.LogWarning($"[Pawn {NetworkObjectId}] TileManager.Instance é nulo. Não é possível atualizar as listas TileInfo.");
+            return;
+        }
+
+        // Remove o peão da lista do tile antigo
+        if (previousGlobalId != -1)
+        {
+            TileInfo oldTile = TileManager.Instance.GetTileInfo(previousGlobalId);
+            if (oldTile != null)
+            {
+                oldTile.RemovePawnFromList(this);
+            }
+            else
+            {
+                Debug.LogWarning($"[Pawn {NetworkObjectId}] Não encontrou TileInfo para GID antigo: {previousGlobalId}");
+            }
+        }
+
+        // Adiciona o peão à lista do novo tile, se aplicável (não está na base ou finalizado fora do tabuleiro)
+        if (newGlobalId != -1 && (State.Value == PawnState.OnBoard || State.Value == PawnState.InHomeStretch))
+        {
+            TileInfo newTile = TileManager.Instance.GetTileInfo(newGlobalId);
+            if (newTile != null)
+            {
+                newTile.AddPawnToList(this);
+            }
+            else
+            {
+                Debug.LogWarning($"[Pawn {NetworkObjectId}] Não encontrou TileInfo para GID novo: {newGlobalId}");
+            }
+        }
+    }
+
+    private IEnumerator DelayedInitialVisualUpdate()
+    {
+        // Wait a frame or two to give PlayerControllers a chance to spawn and initialize their paths
+        yield return null; // Wait a frame for network variables to sync
+        yield return null; // Wait another for PlayerController references to potentially establish
+        if (IsClient) // Visual updates are client-side
+        {
+            if (State.Value == PawnState.InBase)
+            {
+                PlayerController pc = GetOwnerPlayerController();
+                if (pc != null)
+                {
+                    // This new method in PlayerController will find an appropriate base slot transform
+                    // This is for *initial* visual placement.
+                    Transform baseSlotTransform = pc.GetClientSideVisualBaseSlotForPawn(this);
+                    if (baseSlotTransform != null)
+                    {
+                        transform.position = baseSlotTransform.position;
+                    }
+                    else
+                    {
+                        Debug.LogWarning($"[Pawn {NetworkObjectId} Client] Could not get a visual base slot for initial placement.");
+                    }
+                }
+                else
+                {
+                    Debug.LogWarning($"[Pawn {NetworkObjectId} Client] PlayerController not found for initial base placement. Retrying...");
+                    StartCoroutine(DelayedInitialVisualUpdate()); // Retry if PC not ready
+                    yield break;
+                }
+            }
+            else
+            {
+                // If not in base, update based on path index as before
+                UpdateVisualPositionBasedOnNetworkState();
+            }
+        }
+    }
+
+
+    private void OnStateChanged_Client(PawnState previousValue, PawnState newValue)
+    {
+        // If an animation is not running, update position.
+        // Also handle 'Finished' state visually.
+        if (_animationCoroutine == null)
+        {
+            UpdateVisualPositionBasedOnNetworkState();
+        }
+        if (newValue == PawnState.Finished)
+        {
+            // Optionally hide or change appearance
+            // gameObject.SetActive(false); // This might be too abrupt if an animation was leading here
+        }
+    }
+
+    private void OnPathIndexChanged_Client(int previousValue, int newValue)
+    {
+        // If an animation is not running, update position.
+        if (_animationCoroutine == null)
+        {
+            UpdateVisualPositionBasedOnNetworkState();
+        }
+    }
+
+    /// <summary>
+    /// Updates the pawn's visual position directly based on its CurrentPathIndex and State.
+    /// Call this when no animation is running or for initial setup.
+    /// </summary>
+    private void UpdateVisualPositionBasedOnNetworkState()
+    {
+        if (!IsClient) return;
+
+        PlayerController pc = GetOwnerPlayerController();
+        if (pc == null || pc.path == null || pc.path.Length == 0)
+        {
+            // Path not ready, or pawn is in base and doesn't use path index yet
+            // If InBase, its position is handled by TeleportPawnVisualClientRpc with basePosition
+            // If it's supposed to be on board but PC/path is missing, log error.
+            if (State.Value != PawnState.InBase && State.Value != PawnState.Finished)
+            {
+                Debug.LogWarning($"[Pawn {NetworkObjectId}] Client: Trying to update visual based on network state, but PC or path is missing for Owner {OwnerClientId}. State: {State.Value}, PathIndex: {CurrentPathIndex.Value}");
+            }
+            return;
+        }
+
+        if (State.Value == PawnState.OnBoard || State.Value == PawnState.InHomeStretch)
+        {
+            if (CurrentPathIndex.Value >= 0 && CurrentPathIndex.Value < pc.path.Length)
+            {
+                transform.position = pc.path[CurrentPathIndex.Value].position;
+            }
+            else if (CurrentPathIndex.Value != -1) // -1 is base, ignore
+            {
+                Debug.LogWarning($"[Pawn {NetworkObjectId} Client] Invalid CurrentPathIndex {CurrentPathIndex.Value} for visual update. Path Length: {pc.path.Length}");
+            }
+        }
+        // If Finished, it might be hidden or placed on a special 'finished' spot.
+        // If InBase, its position should have been set by a Teleport RPC to a specific base slot.
+    }
+
+
+    // Server authoritative method, sends pawn to its base slot
+    public void ServerSendToBase(Vector3 basePosition)
+    {
+        if (!IsServer) return;
+
+        // A mudança de CurrentGlobalTileId.Value para -1 acionará ServerHandleGlobalTileIdChange,
+        // que removerá o peão do seu tile anterior.
+        State.Value = PawnState.InBase;
+        CurrentPathIndex.Value = -1;
+        CurrentGlobalTileId.Value = -1; // Esta atribuição dispara o OnValueChanged [cite: 187]
+
+        TeleportPawnVisualClientRpc(basePosition, PawnState.InBase);
+    }
+
+    // Server authoritative method, moves pawn out of base
+    public void ServerMoveOutOfBase(int initialPathIndex, int initialGlobalTileId)
+    {
+        if (!IsServer) return;
+        if (State.Value == PawnState.InBase)
+        {
+            State.Value = PawnState.OnBoard;
+            CurrentPathIndex.Value = initialPathIndex;
+            // A mudança de CurrentGlobalTileId.Value (de -1 para initialGlobalTileId) acionará ServerHandleGlobalTileIdChange,
+            // que adicionará o peão ao novo tile.
+            CurrentGlobalTileId.Value = initialGlobalTileId; // Esta atribuição dispara o OnValueChanged [cite: 191]
+
+            AnimateMoveOnPathClientRpc(-1, initialPathIndex, true, PawnState.OnBoard);
+        }
+    }
+
+    // Server authoritative method, moves pawn N steps
+    public void ServerMoveSteps(int steps, int newPathIndex, int newGlobalTileId)
+    {
+        if (!IsServer) return;
+        if (State.Value != PawnState.OnBoard && State.Value != PawnState.InHomeStretch) return;
+
+        int previousPathIndexOnServer = CurrentPathIndex.Value;
+        //PawnState previousStateOnServer = State.Value; // Pode ser útil para lógica mais complexa
+
+        CurrentPathIndex.Value = newPathIndex;
+        // A mudança de CurrentGlobalTileId.Value acionará ServerHandleGlobalTileIdChange,
+        // que removerá do tile antigo e adicionará ao novo.
+        CurrentGlobalTileId.Value = newGlobalTileId; // Esta atribuição dispara o OnValueChanged [cite: 196]
+
+        // Lógica para atualizar State para InHomeStretch ou Finished [cite: 201, 202]
+        // (Ajuste os valores de homeStretchStartIndex e finishedPathIndex conforme seu path)
+        int homeStretchStartIndex = 51; // Exemplo, ajuste ao seu path [cite: 199]
+        int finishedPathIndex = 56;   // Exemplo, ajuste ao seu path [cite: 200]
+
+        if (CurrentPathIndex.Value >= homeStretchStartIndex && CurrentPathIndex.Value < finishedPathIndex && State.Value == PawnState.OnBoard)
+        {
+            State.Value = PawnState.InHomeStretch;
+        }
+        if (CurrentPathIndex.Value == finishedPathIndex)
+        {
+            State.Value = PawnState.Finished;
+        }
+        AnimateMoveOnPathClientRpc(previousPathIndexOnServer, CurrentPathIndex.Value, false, State.Value);
+    }
+
+    [ClientRpc]
+    private void TeleportPawnVisualClientRpc(Vector3 newPosition, PawnState serverState)
+    {
+        if (_animationCoroutine != null)
+        {
+            StopCoroutine(_animationCoroutine);
+            _animationCoroutine = null;
+        }
+        transform.position = newPosition;
+
+        if (serverState == PawnState.Finished)
+        {
+            gameObject.SetActive(false);
+        }
+        else if (gameObject.activeSelf == false && serverState != PawnState.Finished)
+        {
+            gameObject.SetActive(true); // Re-activate if it was finished before
+        }
+    }
+
+    [ClientRpc]
+    private void AnimateMoveOnPathClientRpc(int serverPreviousPathIndex, int serverTargetPathIndex, bool isComingFromBase, PawnState serverFinalState)
+    {
+        if (_animationCoroutine != null)
+        {
+            StopCoroutine(_animationCoroutine);
+        }
+
+        PlayerController pc = GetOwnerPlayerController();
+        if (pc == null || pc.path == null || pc.path.Length == 0)
+        {
+            Debug.LogError($"[Pawn {NetworkObjectId} Client] Cannot animate: PlayerController (for OwnerID {OwnerClientId}) or its path not found/ready. Teleporting to target if possible.");
+            // Attempt to teleport to the final position as a fallback
+            if (pc != null && pc.path != null && serverTargetPathIndex >= 0 && serverTargetPathIndex < pc.path.Length)
+            {
+                transform.position = pc.path[serverTargetPathIndex].position;
+            }
+            else if (serverTargetPathIndex == -1 && serverFinalState == PawnState.InBase)
+            {
+                // This RPC isn't meant for sending to base, TeleportPawnVisualClientRpc is.
+                // However, if somehow invoked for a base scenario without a valid base position, log it.
+                Debug.LogError($"[Pawn {NetworkObjectId} Client] Animation RPC fallback: Path index -1 (base) but no explicit base position. State: {serverFinalState}");
+            }
+
+            HandleFinishedStateVisuals(serverFinalState);
+            return;
+        }
+
+        // Ensure pawn is active if it's not finished
+        if (serverFinalState != PawnState.Finished && !gameObject.activeSelf)
+        {
+            gameObject.SetActive(true);
+        }
+
+        _animationCoroutine = StartCoroutine(AnimateMovementCoroutine(pc.path, serverPreviousPathIndex, serverTargetPathIndex, isComingFromBase, serverFinalState));
+    }
+
+    private void HandleFinishedStateVisuals(PawnState state)
+    {
+        if (state == PawnState.Finished)
+        {
+            gameObject.SetActive(false);
+        }
+    }
+
+    IEnumerator AnimateMovementCoroutine(Transform[] activePath, int startIdx, int endIdx, bool fromBase, PawnState finalServerState)
+    {
+        // --- LÓGICA DE ROTAÇÃO CONDICIONAL ---
+        // Verifica a skin uma vez no início da animação.
+        bool shouldRotate = (LocalSkinManager.Instance != null &&
+                             string.Equals(LocalSkinManager.Instance.LocalPlayerSelectedSkin, "StarWars", System.StringComparison.InvariantCultureIgnoreCase));
+        // --- FIM DA LÓGICA DE ROTAÇÃO ---
+
+        if (!shouldRotate)
+        {
+            transform.rotation = Quaternion.identity; // Garante que peões normais fiquem sem rotação
+        }
+
+        if (fromBase)
+        {
+            if (endIdx >= 0 && endIdx < activePath.Length)
+            {
+                Vector3 animStartPosition = transform.position;
+                Vector3 animTargetPosition = activePath[endIdx].position;
+
+                if (shouldRotate) // Aplica rotação apenas se for StarWars
+                {
+                    Vector3 direction = (animTargetPosition - animStartPosition).normalized;
+                    if (direction != Vector3.zero)
+                    {
+                        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+                        transform.rotation = Quaternion.Euler(0f, 0f, angle - 90f);
+                    }
+                }
+
+                float journeyLength = Vector3.Distance(animStartPosition, animTargetPosition);
+                if (journeyLength > 0.01f)
+                {
+                    // ... (o resto da animação de movimento continua igual)
+                    float startTime = Time.time;
+                    float distanceCovered;
+                    do
+                    {
+                        distanceCovered = (Time.time - startTime) * moveSpeed;
+                        float fractionOfJourney = Mathf.Clamp01(distanceCovered / journeyLength);
+                        transform.position = Vector3.Lerp(animStartPosition, animTargetPosition, fractionOfJourney);
+                        yield return null;
+                    } while (distanceCovered < journeyLength);
+                }
+                transform.position = animTargetPosition;
+            }
+        }
+        else
+        {
+            if (startIdx < 0 || startIdx >= activePath.Length || endIdx < 0 || endIdx >= activePath.Length)
+            {
+                // ... (lógica de erro continua igual)
+                yield break;
+            }
+
+            transform.position = activePath[startIdx].position;
+
+            for (int i = startIdx + 1; i <= endIdx; i++)
+            {
+                Vector3 segmentStartPosition = activePath[i - 1].position;
+                Vector3 segmentTargetPosition = activePath[i].position;
+
+                if (shouldRotate) // Aplica rotação apenas se for StarWars
+                {
+                    Vector3 direction = (segmentTargetPosition - segmentStartPosition).normalized;
+                    if (direction != Vector3.zero)
+                    {
+                        float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+                        transform.rotation = Quaternion.Euler(0f, 0f, angle - 90f);
+                    }
+                }
+
+                // ... (o resto da animação de movimento continua igual)
+                float journeyLength = Vector3.Distance(segmentStartPosition, segmentTargetPosition);
+                if (journeyLength > 0.01f)
+                {
+                    // ...
+                    float startTime = Time.time;
+                    float distanceCovered;
+                    do
+                    {
+                        distanceCovered = (Time.time - startTime) * moveSpeed;
+                        float fractionOfJourney = Mathf.Clamp01(distanceCovered / journeyLength);
+                        transform.position = Vector3.Lerp(segmentStartPosition, segmentTargetPosition, fractionOfJourney);
+                        yield return null;
+                    } while (distanceCovered < journeyLength);
+                }
+                transform.position = segmentTargetPosition;
+            }
+        }
+
+        _animationCoroutine = null;
+        HandleFinishedStateVisuals(finalServerState);
+    }
+
+
+    /// <summary>
+    /// Helper to find the PlayerController of this pawn's owner on the client.
+    /// Uses a static cache on PlayerController for efficiency.
+    /// </summary>
+    private PlayerController GetOwnerPlayerController()
+    {
+        if (_cachedOwnerPlayerController != null && _cachedOwnerPlayerController.OwnerClientId == OwnerClientId)
+        {
+            return _cachedOwnerPlayerController;
+        }
+
+        if (PlayerController.PlayerControllersByOwnerId.TryGetValue(OwnerClientId, out PlayerController pc))
+        {
+            _cachedOwnerPlayerController = pc;
+            return pc;
+        }
+        // Debug.LogWarning($"[Pawn {NetworkObjectId}] GetOwnerPlayerController: PlayerController for OwnerID {OwnerClientId} not found in static cache. It might not have spawned/initialized yet.");
+        return null;
+    }
+
+    public void SetSelected(bool isSelected)
+    {
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.color = isSelected ? Color.yellow : originalColor;
+        }
+    }
+
+    public void Server_SetHomeBasePosition(Vector3 position)
+    {
+        if (!IsServer) return;
+
+        HomeBasePosition.Value = position;
+    }
+}

@@ -1,0 +1,76 @@
+/*
+Server=tcp:ludofatec.database.windows.net,1433;
+Initial Catalog=bdludo;
+User ID=adm;
+Password=borabahea.1;
+Encrypt=True;
+TrustServerCertificate=False;
+Connection Timeout=30;
+*/
+
+-- Tabela base para itens (pode ser skin ou poder)
+CREATE TABLE Itens (
+    ID_Item INT PRIMARY KEY IDENTITY(1,1),
+    Nome VARCHAR(50) NOT NULL,
+    Descricao VARCHAR(500) NOT NULL,    
+    Imagem VARCHAR(1000) NULL,
+    EhGratis BIT DEFAULT 0,
+    ValorMoedas INT DEFAULT 0,
+    ValorGemas INT DEFAULT 0,
+    Num_Vitorias INT DEFAULT 0,
+    DataCriacao DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+GO
+
+-- Tabela Jogadores, referenciando Itens para skin e poder
+CREATE TABLE Jogadores (
+    ID_Jogador INT PRIMARY KEY IDENTITY(1,1),
+    NomeUsuario VARCHAR(50) NOT NULL,
+    Email VARCHAR(100) NOT NULL UNIQUE,
+    Senha VARCHAR(255) NOT NULL,
+    Id_Skin INT DEFAULT NULL,  -- referência a um item do tipo 'skin'
+    Tipo_User VARCHAR(5) NOT NULL DEFAULT 'user' CHECK (Tipo_User IN ('user', 'admin')),
+    DataCadastro DATETIME DEFAULT CURRENT_TIMESTAMP,    
+    ImagemUsuario VARCHAR(1000) NULL,
+    Moedas INT DEFAULT 0,
+    Gemas INT DEFAULT 0,
+    Partidas INT DEFAULT 0,
+    Vitorias INT DEFAULT 0,
+    UltimoLogin DATETIME NULL,
+    CONSTRAINT fk_skin_item FOREIGN KEY (Id_Skin) REFERENCES Itens(ID_Item)
+);
+GO
+
+-- Tabela Compra
+-- Tabela Compra, registrando a compra de qualquer item
+CREATE TABLE Compra (
+    ID_Compra INT PRIMARY KEY IDENTITY(1,1),
+    ID_Item INT NOT NULL,  -- refere-se ao item base na tabela Itens
+    ID_Jogador INT NOT NULL,
+    DataCompra DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (ID_Item) REFERENCES Itens(ID_Item),
+    FOREIGN KEY (ID_Jogador) REFERENCES Jogadores(ID_Jogador)
+);
+GO
+
+-- Tabela Partida
+CREATE TABLE Partida (
+    ID_Partida INT PRIMARY KEY IDENTITY(1,1),
+    PlayersPartida NVARCHAR(MAX) NOT NULL,
+    Data_Partida DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+GO
+
+-- Tabela Historico
+CREATE TABLE Historico (
+    ID_Historico INT PRIMARY KEY IDENTITY(1,1),
+    ID_Partida INT NOT NULL,  -- Se desejar relacionar com a tabela Partida, adicione uma FOREIGN KEY aqui.
+    PlayersPartida NVARCHAR(MAX) NOT NULL,
+    Data_Partida DATETIME DEFAULT CURRENT_TIMESTAMP,
+    ID_Vencedor INT,
+    NomeVencedor VARCHAR(50),
+    Poder_Base INT,
+    Poder_Nome VARCHAR(50),
+    NomeUsuario VARCHAR(50)
+);
+GO
