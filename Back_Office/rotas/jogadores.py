@@ -84,7 +84,7 @@ def novo_jogador():
             id_tabuleiro,
             id_dado,
             id_peao,
-            dados.get('Tipo_User', 'comum'),
+            dados.get('Tipo_User', 'user'),
             dados.get('ImagemUsuario'),
             dados.get('Moedas', 0),
             dados.get('Gemas', 0),
@@ -247,3 +247,49 @@ def confirmar_delete_jogador(id):
     jogador = dict(zip(colunas, row))
     conn.close()
     return render_template('confirmar_delete_jogador.html', jogador=jogador)
+
+
+# ----------- ROTAS PARA O UNITY ----------- #
+
+# Rota para cadastro do jogador
+from flask import jsonify, request
+
+@jogadores_bp.route('/api/registrar_usuario', methods=['POST'])
+def registrar_usuario_api():
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        dados = request.get_json()
+
+        nome = dados.get('NomeUsuario')
+        email = dados.get('Email')
+        senha = dados.get('Senha')
+
+        # Verificação básica de campos obrigatórios
+        if not nome or not email or not senha:
+            return jsonify({'erro': 'Nome, email e senha são obrigatórios.'}), 400
+
+        # Inserção no banco
+        cursor.execute("""
+            INSERT INTO Jogadores (
+                NomeUsuario, Email, Senha, 
+                ID_Tabuleiro_Equipado, ID_Dado_Equipado, ID_Peao_Equipado,
+                Tipo_User, ImagemUsuario, Moedas, Gemas, PartidasJogadas, Vitorias
+            ) VALUES (%s, %s, %s, NULL, NULL, NULL, %s, NULL, 0, 0, 0, 0)
+        """, (
+            nome,
+            email,
+            senha,
+            'user'
+        ))
+
+        conn.commit()
+        conn.close()
+
+        return jsonify({'mensagem': 'Usuário registrado com sucesso!'}), 201
+
+    except Exception as e:
+        conn.rollback()
+        conn.close()
+        return jsonify({'erro': str(e)}), 500
