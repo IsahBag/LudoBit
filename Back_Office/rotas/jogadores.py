@@ -332,8 +332,8 @@ def comprar_gemas_api():
         return jsonify({'erro': f'Erro ao processar a compra: {str(e)}'}), 500
 
 # Rota para adicionar moedas no final de cada partida    
-@jogadores_bp.route('/api/finalizar_partida', methods=['POST'])
-def finalizar_partida():
+@jogadores_bp.route('/api/adicionar_moedas', methods=['POST'])
+def adicionar_moedas_api():
     try:
         dados = request.get_json()
         jogador_id = dados.get('ID_Jogador')
