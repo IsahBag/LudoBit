@@ -420,12 +420,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 67bdfa8dc125a085096add4b2606f232, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  LobbyName: {fileID: 4956134}
-  NumberOfPlayers: {fileID: 181726766}
-  lobbySingleTemplate: {fileID: 0}
-  container: {fileID: 0}
-  refreshButton: {fileID: 0}
-  createLobbyButton: {fileID: 0}
 --- !u!224 &521130703
 RectTransform:
   m_ObjectHideFlags: 0
@@ -901,7 +895,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa64a53a3a8db9c058ce23ac29a04da9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  lobbyName: Pedro
 --- !u!4 &972910869
 Transform:
   m_ObjectHideFlags: 0
@@ -1050,7 +1043,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa64a53a3a8db9c058ce23ac29a04da9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  lobbyName: 
 --- !u!4 &1113305725
 Transform:
   m_ObjectHideFlags: 0

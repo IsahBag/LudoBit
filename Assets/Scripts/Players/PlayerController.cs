@@ -1,4 +1,3 @@
-// PlayerController.cs
 using Unity.Netcode;
 using UnityEngine;
 using System.Collections.Generic;
@@ -488,6 +487,7 @@ public class PlayerController : NetworkBehaviour
                 {
                     // Envia o peão de volta para sua própria casa. Simples assim.
                     capturedPawn.ServerSendToBase(homePosition);
+                    PlayCaptureSoundClientRpc();
                     Debug.Log($"[Server] Peão {capturedPawn.NetworkObjectId} enviado de volta para sua casa em {homePosition}.");
                 }
                 else
@@ -674,8 +674,13 @@ public class PlayerController : NetworkBehaviour
             Debug.LogError($"[PC {OwnerClientId}] Tentativa de inicializar slots de base com um array nulo ou vazio!");
             return;
         }
-        
+
         this.myPawnBaseSlots = slots;
     }
-
+    [ClientRpc]
+    private void PlayCaptureSoundClientRpc()
+    {
+        // Esta chamada será executada em todos os clientes.
+        SoundManager.Instance.PlaySomDeCaptura();
+    }
 }
