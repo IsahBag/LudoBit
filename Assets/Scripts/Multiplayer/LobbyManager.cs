@@ -34,12 +34,6 @@ public class LobbyManager : MonoBehaviour
     public List<Lobby> lobbyList;
   }
 
-  /*  public enum GameMode
-   {
-     CaptureTheFlag,
-     Conquest
-   } */
-
   private float heartbeatTimer;
   private float lobbyPollTimer;
   private float refreshLobbyListTimer = 5f;
@@ -163,25 +157,6 @@ public class LobbyManager : MonoBehaviour
       {KEY_PLAYER_NAME, new PlayerDataObject(PlayerDataObject.VisibilityOptions.Public, playerName)}
     });
   }
-
-  /*   public void ChangeGameMode()
-    {
-      if (IsLobbyHost())
-      {
-        GameMode gameMode = Enum.Parse<GameMode>(joinedLobby.Data[KEY_GAME_MODE].Value);
-        switch (gameMode)
-        {
-          default:
-          case GameMode.CaptureTheFlag:
-            gameMode = GameMode.Conquest;
-            break;
-          case GameMode.Conquest:
-            gameMode = GameMode.CaptureTheFlag;
-            break;
-        }
-        // UpdateLobbyGameMode(gameMode);
-      }
-    } */
 
   public async void CreateLobby()
   {
