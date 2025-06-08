@@ -296,36 +296,78 @@ def registrar_usuario_api():
 
 # Rota para registrar as gemas compradas
 @jogadores_bp.route('/api/comprar_gemas', methods=['POST'])
-def comprar_gemas():
-    conn = get_connection()
-    cursor = conn.cursor()
-
+def comprar_gemas_api():
     try:
         dados = request.get_json()
+        jogador_id = dados.get('ID_Jogador')
+        quantidade = int(dados.get('quantidade', 0))
 
-        id_jogador = dados.get('ID_Jogador')
-        quantidade = dados.get('QuantidadeGemas')
+        if not jogador_id or quantidade <= 0:
+            return jsonify({'erro': 'Dados inválidos'}), 400
 
-        # Validação básica
-        if not id_jogador or not quantidade:
-            return jsonify({'erro': 'ID_Jogador e QuantidadeGemas são obrigatórios.'}), 400
+        conn = get_connection()
+        cursor = conn.cursor()
 
-        # Atualizar a quantidade de gemas somando o valor comprado
+        # Atualizar as gemas somando a quantidade comprada
         cursor.execute("""
             UPDATE Jogadores
             SET Gemas = ISNULL(Gemas, 0) + %s
             WHERE ID_Jogador = %s
-        """, (quantidade, id_jogador))
-
-        if cursor.rowcount == 0:
-            return jsonify({'erro': 'Jogador não encontrado.'}), 404
-
+        """, (quantidade, jogador_id))
         conn.commit()
+
+        # Buscar a nova quantidade total de gemas
+        cursor.execute("SELECT Gemas FROM Jogadores WHERE ID_Jogador = %s", (jogador_id,))
+        resultado = cursor.fetchone()
         conn.close()
 
-        return jsonify({'mensagem': 'Compra de gemas realizada com sucesso!'}), 200
+        nova_quantidade = resultado[0] if resultado else 0
+
+        return jsonify({
+            'mensagem': 'Compra realizada com sucesso.',
+            'Gemas_totais': nova_quantidade
+        }), 200
 
     except Exception as e:
-        conn.rollback()
+        return jsonify({'erro': f'Erro ao processar a compra: {str(e)}'}), 500
+
+# Rota para adicionar moedas no final de cada partida    
+@jogadores_bp.route('/api/finalizar_partida', methods=['POST'])
+def finalizar_partida():
+    try:
+        dados = request.get_json()
+        jogador_id = dados.get('ID_Jogador')
+        resultado = dados.get('resultado')  # Esperado: "vitoria" ou "derrota"
+
+        if not jogador_id or resultado not in ['vitoria', 'derrota']:
+            return jsonify({'erro': 'Dados inválidos'}), 400
+
+        # Definir quantidade de moedas a adicionar
+        moedas_recebidas = 100 if resultado == 'vitoria' else 10
+
+        conn = get_connection()
+        cursor = conn.cursor()
+
+        # Atualizar moedas
+        cursor.execute("""
+            UPDATE Jogadores
+            SET Moedas = ISNULL(Moedas, 0) + %s
+            WHERE ID_Jogador = %s
+        """, (moedas_recebidas, jogador_id))
+        conn.commit()
+
+        # Buscar valor atualizado
+        cursor.execute("SELECT Moedas FROM Jogadores WHERE ID_Jogador = %s", (jogador_id,))
+        resultado = cursor.fetchone()
         conn.close()
-        return jsonify({'erro': str(e)}), 500
+
+        moedas_atuais = resultado[0] if resultado else 0
+
+        return jsonify({
+            'mensagem': 'Partida finalizada com sucesso.',
+            'Moedas_totais': moedas_atuais
+        }), 200
+
+    except Exception as e:
+        return jsonify({'erro': f'Erro ao processar o resultado da partida: {str(e)}'}), 500
+
