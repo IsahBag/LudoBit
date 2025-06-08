@@ -3,6 +3,7 @@ using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System;
 
 public class DiceController : NetworkBehaviour
 {
@@ -163,6 +164,8 @@ public class DiceController : NetworkBehaviour
         float duration = 1.5f;
 
         yield return new WaitForSeconds(duration);
+        
+        PlayDiceRollSoundClientRpc();
 
         // --- INÍCIO DA LÓGICA DE DEBUG ---
 
@@ -185,6 +188,12 @@ public class DiceController : NetworkBehaviour
         // so LGM knows the roll value that corresponds to this "action phase".
         LudoGameManager.Instance.ProcessDiceRollResult(currentValue.Value);
         isRolling.Value = false; // This will stop client animations & update dice via OnValueChanged.
+    }
+
+    [ClientRpc]
+    private void PlayDiceRollSoundClientRpc()
+    {
+        SoundManager.Instance.PlaySomDeRolagemDoDado();
     }
 
     private void UpdateActiveFace(int faceIndex)
