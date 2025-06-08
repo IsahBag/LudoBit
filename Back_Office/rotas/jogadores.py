@@ -330,44 +330,48 @@ def comprar_gemas_api():
 
     except Exception as e:
         return jsonify({'erro': f'Erro ao processar a compra: {str(e)}'}), 500
+    
 
-# Rota para adicionar moedas no final de cada partida    
-@jogadores_bp.route('/api/adicionar_moedas', methods=['POST'])
-def adicionar_moedas_api():
+@jogadores_bp.route('/api/inventario/<int:id_jogador>', methods=['GET'])
+def listar_pacotes_comprados_api(id_jogador):
     try:
-        dados = request.get_json()
-        jogador_id = dados.get('ID_Jogador')
-        resultado = dados.get('resultado')  # Esperado: "vitoria" ou "derrota"
-
-        if not jogador_id or resultado not in ['vitoria', 'derrota']:
-            return jsonify({'erro': 'Dados inválidos'}), 400
-
-        # Definir quantidade de moedas a adicionar
-        moedas_recebidas = 100 if resultado == 'vitoria' else 10
-
         conn = get_connection()
         cursor = conn.cursor()
 
-        # Atualizar moedas
-        cursor.execute("""
-            UPDATE Jogadores
-            SET Moedas = ISNULL(Moedas, 0) + %s
-            WHERE ID_Jogador = %s
-        """, (moedas_recebidas, jogador_id))
-        conn.commit()
+        # Verifica se o jogador existe
+        cursor.execute("SELECT 1 FROM Jogadores WHERE ID_Jogador = %s", (id_jogador,))
+        if not cursor.fetchone():
+            return jsonify({'erro': 'Jogador não encontrado'}), 404
 
-        # Buscar valor atualizado
-        cursor.execute("SELECT Moedas FROM Jogadores WHERE ID_Jogador = %s", (jogador_id,))
-        resultado = cursor.fetchone()
+        # Busca os pacotes comprados
+        cursor.execute("""
+            SELECT 
+                c.ID_Compra,
+                c.DataCompra,
+                p.ID_Pacote,
+                p.NomePacote,
+                p.Descricao,
+                p.PrecoMoeda,
+                p.PrecoGema
+            FROM Compra c
+            INNER JOIN Pacote p ON c.ID_Pacote = p.ID_Pacote
+            WHERE c.ID_Jogador = %s
+            ORDER BY c.DataCompra DESC
+        """, (id_jogador,))
+        
+        resultados = cursor.fetchall()
+        colunas = [col[0] for col in cursor.description]
+
+        pacotes = [dict(zip(colunas, linha)) for linha in resultados]
+
         conn.close()
 
-        moedas_atuais = resultado[0] if resultado else 0
-
         return jsonify({
-            'mensagem': 'Partida finalizada com sucesso.',
-            'Moedas_totais': moedas_atuais
+            'ID_Jogador': id_jogador,
+            'total_pacotes': len(pacotes),
+            'pacotes_comprados': pacotes
         }), 200
 
     except Exception as e:
-        return jsonify({'erro': f'Erro ao processar o resultado da partida: {str(e)}'}), 500
+        return jsonify({'erro': f'Erro ao buscar pacotes: {str(e)}'}), 500
 

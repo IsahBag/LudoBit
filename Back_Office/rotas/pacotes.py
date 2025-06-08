@@ -319,3 +319,47 @@ def confirmar_delete_pacote(id):
     pacote = dict(zip(colunas, row))
     conn.close()
     return render_template('confirmar_delete_pacote.html', pacote=pacote)
+
+
+# ----------- ROTAS PARA O UNITY ----------- #
+
+@pacotes_bp.route('/api/loja/<int:id_jogador>', methods=['GET'])
+def listar_pacotes_disponiveis_api(id_jogador):
+    try:
+        conn = get_connection()
+        cursor = conn.cursor()
+
+        # Verifica se o jogador existe
+        cursor.execute("SELECT 1 FROM Jogadores WHERE ID_Jogador = %s", (id_jogador,))
+        if not cursor.fetchone():
+            return jsonify({'erro': 'Jogador não encontrado'}), 404
+
+        # Busca os pacotes ainda não comprados
+        cursor.execute("""
+            SELECT 
+                p.ID_Pacote,
+                p.NomePacote,
+                p.Descricao,
+                p.PrecoMoeda,
+                p.PrecoGema
+            FROM Pacote p
+            WHERE p.ID_Pacote NOT IN (
+                SELECT ID_Pacote FROM Compra WHERE ID_Jogador = %s
+            )
+        """, (id_jogador,))
+        
+        resultados = cursor.fetchall()
+        colunas = [col[0] for col in cursor.description]
+
+        pacotes_disponiveis = [dict(zip(colunas, linha)) for linha in resultados]
+
+        conn.close()
+
+        return jsonify({
+            'ID_Jogador': id_jogador,
+            'total_disponiveis': len(pacotes_disponiveis),
+            'pacotes_disponiveis': pacotes_disponiveis
+        }), 200
+
+    except Exception as e:
+        return jsonify({'erro': f'Erro ao buscar pacotes disponíveis: {str(e)}'}), 500

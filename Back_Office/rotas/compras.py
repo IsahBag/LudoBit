@@ -127,5 +127,79 @@ def confirmar_delete_compra(id):
     conn.close()
     return render_template('confirmar_delete_compra.html', compra=compra)
 
+
+
 # ----------- ROTAS PARA O UNITY ----------- #
+
+@compras_bp.route('/api/comprar_pacote', methods=['POST'])
+def comprar_pacote_api():
+    try:
+        dados = request.get_json()
+        id_jogador = dados.get('ID_Jogador')
+        id_pacote = dados.get('ID_Pacote')
+        forma_pagamento = dados.get('forma_pagamento')  # moeda ou gema
+        preco = dados.get('preco')  # valor definido no Unity conforme o botão
+
+        if not all([id_jogador, id_pacote, forma_pagamento, preco]):
+            return jsonify({'erro': 'Todos os campos são obrigatórios'}), 400
+
+        if forma_pagamento not in ['moeda', 'gema']:
+            return jsonify({'erro': 'Forma de pagamento inválida'}), 400
+
+        conn = get_connection()
+        cursor = conn.cursor()
+
+        # Verifica se o jogador já comprou o pacote
+        cursor.execute("""
+            SELECT 1 FROM Compra
+            WHERE ID_Jogador = %s AND ID_Pacote = %s
+        """, (id_jogador, id_pacote))
+
+        if cursor.fetchone():
+            return jsonify({'erro': 'Pacote já comprado por este jogador'}), 409
+
+        # Busca saldo atual do jogador
+        cursor.execute("""
+            SELECT Moedas, Gemas FROM Jogadores WHERE ID_Jogador = %s
+        """, (id_jogador,))
+        jogador = cursor.fetchone()
+
+        if not jogador:
+            return jsonify({'erro': 'Jogador não encontrado'}), 404
+
+        moedas, gemas = jogador
+
+        # Verifica e desconta
+        if forma_pagamento == 'moeda':
+            if moedas < preco:
+                return jsonify({'erro': 'Saldo insuficiente de Moedas'}), 403
+            novo_saldo = moedas - preco
+            cursor.execute("UPDATE Jogadores SET Moedas = %s WHERE ID_Jogador = %s", (novo_saldo, id_jogador))
+        else:
+            if gemas < preco:
+                return jsonify({'erro': 'Saldo insuficiente de Gemas'}), 403
+            novo_saldo = gemas - preco
+            cursor.execute("UPDATE Jogadores SET Gemas = %s WHERE ID_Jogador = %s", (novo_saldo, id_jogador))
+
+        # Registra a compra
+        cursor.execute("""
+            INSERT INTO Compra (ID_Jogador, ID_Pacote)
+            OUTPUT INSERTED.ID_Compra, INSERTED.DataCompra
+            VALUES (%s, %s)
+        """, (id_jogador, id_pacote))
+        id_compra, data_compra = cursor.fetchone()
+
+        conn.commit()
+        conn.close()
+
+        return jsonify({
+            'mensagem': 'Compra realizada com sucesso!',
+            'forma_pagamento': forma_pagamento,
+            'ID_Compra': id_compra,
+            'DataCompra': data_compra,
+            'saldo_restante': novo_saldo
+        }), 201
+
+    except Exception as e:
+        return jsonify({'erro': f'Erro ao realizar a compra: {str(e)}'}), 500
 
