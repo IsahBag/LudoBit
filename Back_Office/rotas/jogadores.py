@@ -294,6 +294,7 @@ def registrar_usuario_api():
         conn.close()
         return jsonify({'erro': str(e)}), 500
 
+
 # Rota para registrar as gemas compradas
 @jogadores_bp.route('/api/comprar_gemas', methods=['POST'])
 def comprar_gemas_api():
@@ -332,6 +333,7 @@ def comprar_gemas_api():
         return jsonify({'erro': f'Erro ao processar a compra: {str(e)}'}), 500
     
 
+# Rota para listar os pacotes comprados pelo jogador
 @jogadores_bp.route('/api/inventario/<int:id_jogador>', methods=['GET'])
 def listar_pacotes_comprados_api(id_jogador):
     try:

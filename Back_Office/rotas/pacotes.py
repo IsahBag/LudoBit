@@ -141,43 +141,78 @@ def editar_pacote(id):
         eh_gratis = "eh_gratis" in request.form
         valor_moedas = request.form.get("valor_moedas", type=int, default=0)
         valor_gemas = request.form.get("valor_gemas", type=int, default=0)
-        url_tabuleiro = request.form["url_tabuleiro"]
 
+        url_tabuleiro = request.form.get("url_tabuleiro", "").strip()
         peoes = {
-            cor: request.form.get(f"url_peao_{cor}") for cor in ["vermelho", "verde", "amarelo", "azul"]
+            cor: request.form.get(f"url_peao_{cor}", "").strip() for cor in ["vermelho", "verde", "amarelo", "azul"]
         }
+        dados = [request.form.get(f"url_face_{i}", "").strip() for i in range(1, 7)]
 
-        dados = [request.form.get(f"url_face_{i}") for i in range(1, 7)]
-
-        # Atualizar Pacote
-        cursor.execute("""
-            UPDATE Pacote
-            SET Nome=%s, Descricao=%s, EhGratis=%s, ValorMoedas=%s, ValorGemas=%s
-            WHERE Id=%s
-        """, (nome, descricao, eh_gratis, valor_moedas, valor_gemas, id))
-
-        # Atualizar Tabuleiro
-        cursor.execute("UPDATE Tabuleiro SET URL_Imagem=%s WHERE Id_Pacote=%s", (url_tabuleiro, id))
-
-        # Atualizar Peões
-        for cor, url in peoes.items():
+        try:
+            # Atualizar Pacote
             cursor.execute("""
-                UPDATE Peao SET URL_Imagem=%s
-                WHERE Id_Pacote=%s AND Cor=%s
-            """, (url, id, cor))
+                UPDATE Pacote
+                SET Nome=%s, Descricao=%s, EhGratis=%s, ValorMoedas=%s, ValorGemas=%s
+                WHERE Id_Pacote=%s
+            """, (nome, descricao, eh_gratis, valor_moedas, valor_gemas, id))
 
-        # Atualizar Dados
-        for i, url in enumerate(dados, 1):
-            cursor.execute("""
-                UPDATE Dado SET URL_Imagem=%s
-                WHERE Id_Pacote=%s AND Numero=%s
-            """, (url, id, i))
+            # TABULEIRO
+            cursor.execute("SELECT * FROM Tabuleiro WHERE Id_Pacote=%s", (id,))
+            if cursor.fetchone():
+                cursor.execute("UPDATE Tabuleiro SET URL_Tabuleiro=%s WHERE Id_Pacote=%s", (url_tabuleiro, id))
+            elif url_tabuleiro:
+                cursor.execute("""
+                    INSERT INTO Tabuleiro (Id_Pacote, URL_Tabuleiro, ID_Categoria)
+                    VALUES (%s, %s, 2)
+                """, (id, url_tabuleiro))
 
-        conn.commit()
-        conn.close()
-        return redirect("/listar_pacotes")
+            # PEAO
+            for cor, url in peoes.items():
+                cursor.execute("SELECT * FROM Peao WHERE Id_Pacote=%s AND Cor_Peao=%s", (id, cor))
+                if cursor.fetchone():
+                    cursor.execute("""
+                        UPDATE Peao SET URL_Peao=%s
+                        WHERE Id_Pacote=%s AND Cor_Peao=%s
+                    """, (url, id, cor))
+                elif url:
+                    cursor.execute("""
+                        INSERT INTO Peao (Id_Pacote, Cor_Peao, URL_Peao, ID_Categoria)
+                        VALUES (%s, %s, %s, 1)
+                    """, (id, cor, url))
 
-    # Se for GET, carrega os dados do pacote
+            # DADO
+            cursor.execute("SELECT * FROM Dado WHERE Id_Pacote=%s", (id,))
+            if cursor.fetchone():
+                cursor.execute("""
+                    UPDATE Dado SET
+                        URL_Face_1=%s,
+                        URL_Face_2=%s,
+                        URL_Face_3=%s,
+                        URL_Face_4=%s,
+                        URL_Face_5=%s,
+                        URL_Face_6=%s
+                    WHERE Id_Pacote=%s
+                """, (*dados, id))
+            elif all(dados):
+                cursor.execute("""
+                    INSERT INTO Dado (Id_Pacote, URL_Face_1, URL_Face_2, URL_Face_3, URL_Face_4, URL_Face_5, URL_Face_6, ID_Categoria)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, 3)
+                """, (id, *dados))
+
+            conn.commit()
+            return redirect("/listar_pacotes")
+
+        except Exception as e:
+            conn.rollback()
+            import traceback
+            print("ERRO AO EDITAR PACOTE:")
+            traceback.print_exc()
+            return f"Erro ao editar pacote: {str(e)}", 500
+
+        finally:
+            conn.close()
+
+    # Se for GET, carrega os dados
     cursor.execute("SELECT * FROM Pacote WHERE Id_Pacote=%s", (id,))
     pacote = cursor.fetchone()
 
@@ -186,14 +221,19 @@ def editar_pacote(id):
 
     cursor.execute("SELECT * FROM Peao WHERE Id_Pacote=%s", (id,))
     peao_rows = cursor.fetchall()
-    peoes = {peao["Cor"]: peao for peao in peao_rows}
+    peoes = {peao["Cor_Peao"]: peao for peao in peao_rows}
 
     cursor.execute("SELECT * FROM Dado WHERE Id_Pacote=%s", (id,))
-    dados = cursor.fetchall()
+    dado = cursor.fetchone() or {}
+
+    dados = [
+        dado.get(f"URL_Face_{i}", "") for i in range(1, 7)
+    ] if dado else [{}]*6
 
     conn.close()
 
     return render_template("editar_pacote.html", pacote=pacote, tabuleiro=tabuleiro, peoes=peoes, dados=dados)
+
 
 # ----------- ROTAS PARA EXCLUSÃO ----------- #
     
