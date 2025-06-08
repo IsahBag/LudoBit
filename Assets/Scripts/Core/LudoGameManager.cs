@@ -60,7 +60,6 @@ public class LudoGameManager : NetworkBehaviour
             playerTurnOrder.Add(player.clientId);
         }
     }
-
     private void StartFirstGameTurn()
     {
         if (!IsServer || playerTurnOrder.Count == 0) return;
@@ -215,6 +214,7 @@ public class LudoGameManager : NetworkBehaviour
     [ClientRpc]
     private void AnnounceWinnerClientRpc(ulong winnerId, PlayerDataManager.PlayerColor winnerColor)
     {
+        SoundManager.Instance.PlaySomDeVitoria();
         // Este código será executado em CADA MÁQUINA (servidor e clientes).
         // É aqui que você colocaria a lógica para mostrar um pop-up de "Fim de Jogo".
         // Por enquanto, vamos apenas mostrar no console de cada jogador.
