@@ -72,45 +72,22 @@
     <Compile Include="Assets/Scripts/Board/TileManager.cs" />
     <Compile Include="Assets/Scripts/Multiplayer/LobbyListView.cs" />
     <Compile Include="Assets/Scripts/Players/PlayerController.cs" />
+    <Compile Include="Assets/Scripts/Multiplayer/RelayManager.cs" />
     <Compile Include="Assets/Scripts/Skins/DiceSkinApplier.cs" />
     <Compile Include="Assets/Scripts/Board/TileInfo.cs" />
     <Compile Include="Assets/Scripts/Multiplayer/PlayerDataManager.cs" />
     <Compile Include="Assets/Scripts/Players/Pawn.cs" />
     <Compile Include="Assets/Scripts/Skins/PawnSkinApplier.cs" />
     <Compile Include="Assets/Scripts/Multiplayer/SalaManager.cs" />
-    <Compile Include="Assets/Scripts/Multiplayer/PawnManager.cs" />
     <Compile Include="Assets/Scripts/Core/DiceController.cs" />
     <Compile Include="Assets/Scripts/UI/BonusBackground.cs" />
     <Compile Include="Assets/Scripts/UI/SceneValidator.cs" />
     <Compile Include="Assets/Scripts/UI/LevelManager.cs" />
     <Compile Include="Assets/Scripts/Audio/SoundManager.cs" />
+    <Compile Include="Assets/Scripts/BackOffice/PlayerData.cs" />
     <Compile Include="Assets/Scripts/Skins/LocalSkinManager.cs" />
+    <Compile Include="Assets/Scripts/BackOffice/LoginManager.cs" />
     <Compile Include="Assets/Scripts/Core/LudoGameManager.cs" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="Assets/TextMesh Pro/Shaders/TMPro.cginc" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile Overlay.shader" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile-2-Pass.shader" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_Bitmap.shader" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMPro_Mobile.cginc" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_SDF SSD.shader" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_SDF-Surface-Mobile.shader" />
-    <None Include="Assets/TextMesh Pro/Shaders/SDFFunctions.hlsl" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_SDF-Surface.shader" />
-    <None Include="Assets/TextMesh Pro/Sprites/EmojiOne Attribution.txt" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_Bitmap-Custom-Atlas.shader" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_SDF.shader" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile SSD.shader" />
-    <None Include="Assets/TextMesh Pro/Resources/LineBreaking Leading Characters.txt" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMPro_Properties.cginc" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMPro_Surface.cginc" />
-    <None Include="Assets/TextMesh Pro/Resources/LineBreaking Following Characters.txt" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile Masking.shader" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_SDF Overlay.shader" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_Bitmap-Mobile.shader" />
-    <None Include="Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_SDF-Mobile.shader" />
-    <None Include="Assets/TextMesh Pro/Shaders/TMP_Sprite.shader" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="UnityEngine">

@@ -844,7 +844,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 972910867}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aa64a53a3a8db9c058ce23ac29a04da9, type: 3}
+  m_Script: {fileID: 11500000, guid: 18ff3671bd30ac04480bc113de865c17, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
   lobbyName: Pedro
