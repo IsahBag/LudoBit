@@ -86,6 +86,7 @@
     <Compile Include="Assets\Scripts\Players\PlayerController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\WarpTextExample.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\ShaderPropAnimator.cs" />
+    <Compile Include="Assets\Scripts\Multiplayer\RelayManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextInfoDebugTool.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexShakeA.cs" />
     <Compile Include="Assets\Scripts\Skins\DiceSkinApplier.cs" />
@@ -99,12 +100,15 @@
     <Compile Include="Assets\Scripts\Multiplayer\PlayerDataManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark01.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshSpawner.cs" />
+    <Compile Include="Assets\Scripts\UI\TurnTimerUI.cs" />
     <Compile Include="Assets\Scripts\Players\Pawn.cs" />
     <Compile Include="Assets\Scripts\Skins\PawnSkinApplier.cs" />
+    <Compile Include="Assets\Scripts\UI\PopUp.cs" />
     <Compile Include="Assets\Scripts\Audio\SettingsMenuController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\CameraController.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\Benchmark03.cs" />
     <Compile Include="Assets\Scripts\Multiplayer\SalaManager.cs" />
+    <Compile Include="Assets\Scripts\Board\QuadrantHighlighter.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\DropdownSample.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\VertexColorCycler.cs" />
     <Compile Include="Assets\Scripts\Core\DiceController.cs" />
@@ -115,12 +119,14 @@
     <Compile Include="Assets\Scripts\UI\BonusBackground.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TMP_TextEventCheck.cs" />
     <Compile Include="Assets\Scripts\UI\SceneValidator.cs" />
+    <Compile Include="Assets\Scripts\UI\PopOut.cs" />
     <Compile Include="Assets\Scripts\UI\LevelManager.cs" />
     <Compile Include="Assets\TextMesh Pro\Examples &amp; Extras\Scripts\TextMeshProFloatingText.cs" />
     <Compile Include="Assets\Scripts\Audio\SoundManager.cs" />
     <Compile Include="Assets\Scripts\BackOffice\PlayerData.cs" />
     <Compile Include="Assets\Scripts\Skins\LocalSkinManager.cs" />
     <Compile Include="Assets\Scripts\BackOffice\LoginManager.cs" />
+    <Compile Include="Assets\Scripts\UI\OpenUrl.cs" />
     <Compile Include="Assets\Scripts\Core\LudoGameManager.cs" />
   </ItemGroup>
   <ItemGroup>

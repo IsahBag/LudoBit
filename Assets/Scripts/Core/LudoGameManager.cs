@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections;
 using System.Linq;
 using Unity.Netcode;
 using UnityEngine;
@@ -15,15 +16,14 @@ public class LudoGameManager : NetworkBehaviour
 
     private Dictionary<ulong, PlayerDataManager.PlayerInfo> allPlayers;
 
-    // --- Novas Variáveis de Estado ---
-    // Conta os seis consecutivos para a regra de "3 seis passa a vez" ou "joga de novo"
     private NetworkVariable<int> consecutiveSixes = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-    // Armazena o resultado do último dado rolado para o jogador atual agir
     public NetworkVariable<int> lastDiceRollResult = new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-    // Indica se o jogador atual precisa mover um peão com base no lastDiceRollResult
     public NetworkVariable<bool> needsToMovePawn = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-
     public NetworkVariable<bool> isGameOver = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+
+    public const float TurnDuration = 45f; // Duração de cada turno em segundos.
+    private NetworkVariable<float> turnTimer = new NetworkVariable<float>(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+    private Coroutine serverTurnTimerCoroutine; // Guarda a referência da coroutine do timer no servidor.
 
     private void Awake()
     {
@@ -39,6 +39,8 @@ public class LudoGameManager : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
+        currentPlayerTurnColor.OnValueChanged += OnTurnColorChanged;
+        turnTimer.OnValueChanged += OnTimerValueChanged;
         if (IsServer)
         {
             allPlayers = PlayerDataManager.Instance.GetAllPlayers();
@@ -50,6 +52,67 @@ public class LudoGameManager : NetworkBehaviour
                 var firstPlayer = allPlayers.First(); //
             }
         }
+        else
+        {
+            // Força a atualização do visual para clientes que entram com o jogo já em andamento.
+            if (QuadrantHighlighter.Instance != null)
+            {
+                OnTurnColorChanged(default, currentPlayerTurnColor.Value);
+            }
+            if (TurnTimerUI.Instance != null)
+            {
+                OnTimerValueChanged(default, turnTimer.Value);
+            }
+        }
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        if (currentPlayerTurnColor != null) currentPlayerTurnColor.OnValueChanged -= OnTurnColorChanged;
+        if (turnTimer != null) turnTimer.OnValueChanged -= OnTimerValueChanged;
+    }
+    
+    private void OnTurnColorChanged(PlayerDataManager.PlayerColor previousColor, PlayerDataManager.PlayerColor newColor)
+    {
+        // Verifica se a instância do QuadrantHighlighter existe na cena.
+        if (QuadrantHighlighter.Instance == null) return;
+
+        // Converte o Enum da cor (ex: PlayerColor.Red) para uma string ("RED").
+        string colorString = newColor.ToString().ToUpper();
+
+        // Manda o QuadrantHighlighter atualizar o visual.
+        QuadrantHighlighter.Instance.Highlight(colorString);
+    }
+
+    private void OnTimerValueChanged(float previousValue, float newValue)
+    {
+        if (TurnTimerUI.Instance != null)
+        {
+            TurnTimerUI.Instance.UpdateTimer(newValue, TurnDuration);
+        }
+    }
+
+    private IEnumerator ServerTurnTimerCoroutine()
+    {
+        turnTimer.Value = TurnDuration;
+        while (turnTimer.Value > 0)
+        {
+            turnTimer.Value -= Time.deltaTime;
+            yield return null; // Espera o próximo frame.
+        }
+
+        // Se o loop terminar, o tempo acabou.
+        Debug.LogWarning($"Jogador {currentPlayerTurnId.Value} não jogou a tempo! Passando o turno.");
+        AdvanceToNextPlayerTurn();
+    }
+
+    private void ResetAndStartTurnTimer()
+    {
+        if (serverTurnTimerCoroutine != null)
+        {
+            StopCoroutine(serverTurnTimerCoroutine);
+        }
+        serverTurnTimerCoroutine = StartCoroutine(ServerTurnTimerCoroutine());
     }
 
     private void InitializeTurnOrder()
@@ -74,6 +137,8 @@ public class LudoGameManager : NetworkBehaviour
         consecutiveSixes.Value = 0;
         lastDiceRollResult.Value = 0;
         needsToMovePawn.Value = false;
+
+        ResetAndStartTurnTimer();
     }
 
     // Chamado pelo DiceController (no servidor) após o dado ser rolado
@@ -88,37 +153,28 @@ public class LudoGameManager : NetworkBehaviour
         {
             consecutiveSixes.Value++;
         }
-        // Se não for 6, consecutiveSixes não é incrementado aqui, será resetado se o turno passar.
-
-        // PlayerController agora precisa agir com base em 'lastDiceRollResult.Value'
-        // Após a ação do peão, PlayerController DEVE chamar 'PlayerActionCompleted()'.
     }
 
-    // ESTA FUNÇÃO DEVE SER CHAMADA PELO PLAYERCONTROLLER (NO SERVIDOR) APÓS O PEÃO SER MOVIDO
     public void PlayerActionCompleted()
     {
         if (!IsServer) return;
 
         CheckForWinner(currentPlayerTurnId.Value);
-        if (isGameOver.Value) return;
+        if (isGameOver.Value)
+        {
+            // Para o timer se o jogo acabar.
+            if(serverTurnTimerCoroutine != null) StopCoroutine(serverTurnTimerCoroutine);
+            return;
+        }
 
         needsToMovePawn.Value = false; // Ação do peão foi concluída
 
         if (lastDiceRollResult.Value == 6 && consecutiveSixes.Value < 3)
         {
-            // Tirou 6 (e não é o terceiro 6 consecutivo), joga novamente.
-            // Prepara para a próxima rolagem do mesmo jogador
             lastDiceRollResult.Value = 0;
-            // consecutiveSixes continua incrementado para a próxima rolagem.
         }
         else
         {
-            // Se não tirou 6, OU se tirou o terceiro 6 consecutivo, passa o turno.
-            if (lastDiceRollResult.Value == 6 && consecutiveSixes.Value >= 3)
-            {
-                // Algumas regras de Ludo podem ter penalidades aqui (ex: perder todos os 6s, peão volta).
-                // Por enquanto, apenas passa o turno.
-            }
             AdvanceToNextPlayerTurn();
         }
     }
@@ -136,14 +192,13 @@ public class LudoGameManager : NetworkBehaviour
         var currentPlayerInfo = PlayerDataManager.Instance.GetPlayerInfo(currentPlayerTurnId.Value);
         currentPlayerTurnColor.Value = currentPlayerInfo.color;
 
-        // Reseta o estado para o novo turno
         consecutiveSixes.Value = 0;
         lastDiceRollResult.Value = 0;
         needsToMovePawn.Value = false;
+
+        ResetAndStartTurnTimer();
     }
 
-    // Método público para manter compatibilidade com chamadas existentes se houver
-    // Mas a lógica principal de "passar o turno" agora está em PlayerActionCompleted -> AdvanceToNextPlayerTurn
     public void SetNextTurn()
     {
         if (!IsServer) return;
