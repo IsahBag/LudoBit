@@ -293,3 +293,39 @@ def registrar_usuario_api():
         conn.rollback()
         conn.close()
         return jsonify({'erro': str(e)}), 500
+
+# Rota para registrar as gemas compradas
+@jogadores_bp.route('/api/comprar_gemas', methods=['POST'])
+def comprar_gemas():
+    conn = get_connection()
+    cursor = conn.cursor()
+
+    try:
+        dados = request.get_json()
+
+        id_jogador = dados.get('ID_Jogador')
+        quantidade = dados.get('QuantidadeGemas')
+
+        # Validação básica
+        if not id_jogador or not quantidade:
+            return jsonify({'erro': 'ID_Jogador e QuantidadeGemas são obrigatórios.'}), 400
+
+        # Atualizar a quantidade de gemas somando o valor comprado
+        cursor.execute("""
+            UPDATE Jogadores
+            SET Gemas = ISNULL(Gemas, 0) + %s
+            WHERE ID_Jogador = %s
+        """, (quantidade, id_jogador))
+
+        if cursor.rowcount == 0:
+            return jsonify({'erro': 'Jogador não encontrado.'}), 404
+
+        conn.commit()
+        conn.close()
+
+        return jsonify({'mensagem': 'Compra de gemas realizada com sucesso!'}), 200
+
+    except Exception as e:
+        conn.rollback()
+        conn.close()
+        return jsonify({'erro': str(e)}), 500

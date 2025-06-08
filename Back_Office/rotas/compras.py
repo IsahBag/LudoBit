@@ -126,3 +126,6 @@ def confirmar_delete_compra(id):
     compra = dict(zip(colunas, row))
     conn.close()
     return render_template('confirmar_delete_compra.html', compra=compra)
+
+# ----------- ROTAS PARA O UNITY ----------- #
+
