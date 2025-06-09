@@ -149,6 +149,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sceneName: Perfil
+  fadePanel: {fileID: 0}
+  fadeDuration: 1
 --- !u!4 &45325332
 Transform:
   m_ObjectHideFlags: 0
@@ -194,6 +196,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sceneName: ComprarMoedas
+  fadePanel: {fileID: 0}
+  fadeDuration: 1
 --- !u!4 &189460697
 Transform:
   m_ObjectHideFlags: 0
@@ -1093,8 +1097,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -545, y: -260}
-  m_SizeDelta: {x: 500, y: 200}
+  m_AnchoredPosition: {x: -545, y: -226}
+  m_SizeDelta: {x: 500, y: 175.9921}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &986703250
 MonoBehaviour:
@@ -1322,8 +1326,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 165, y: -260}
-  m_SizeDelta: {x: 500, y: 200}
+  m_AnchoredPosition: {x: 165, y: -226}
+  m_SizeDelta: {x: 500, y: 175.9921}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1058038767
 MonoBehaviour:
@@ -1596,8 +1600,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -545, y: 85}
-  m_SizeDelta: {x: 500, y: 200}
+  m_AnchoredPosition: {x: -547, y: 78.14853}
+  m_SizeDelta: {x: 500, y: 165.703}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1570486095
 MonoBehaviour:
@@ -2218,8 +2222,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 165, y: 85}
-  m_SizeDelta: {x: 500, y: 200}
+  m_AnchoredPosition: {x: 163, y: 78.14851}
+  m_SizeDelta: {x: 500, y: 165.703}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1882134460
 MonoBehaviour:
@@ -2432,6 +2436,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   sceneName: HomePage
+  fadePanel: {fileID: 0}
+  fadeDuration: 1
 --- !u!4 &2032501742
 Transform:
   m_ObjectHideFlags: 0
