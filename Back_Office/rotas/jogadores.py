@@ -351,7 +351,7 @@ def listar_pacotes_comprados_api(id_jogador):
                 c.ID_Compra,
                 c.DataCompra,
                 p.ID_Pacote,
-                p.NomePacote,
+                p.Nome,
                 p.Descricao,
                 p.PrecoMoeda,
                 p.PrecoGema
