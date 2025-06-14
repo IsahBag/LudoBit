@@ -57,7 +57,7 @@
                 <td>
                     <a href="/detalhes_pacote/{{ pacote.ID_Pacote }}" class="btn btn-sm btn-info">Detalhes</a>
                     <a href="/editar_pacote/{{ pacote.ID_Pacote }}" class="btn btn-sm btn-warning">Editar</a>
-                    <a href="{{ url_for('pacotes.detalhes_pacote', id=pacote.ID_Pacote) }}" class="btn btn-danger btn-sm">Excluir</a>
+                    <a href="{{ url_for('pacotes.confirmar_delete_pacote', id=pacote.ID_Pacote) }}" class="btn btn-danger btn-sm">Excluir</a>
                 </td>
             </tr>
             {% endfor %}
