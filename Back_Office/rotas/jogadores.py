@@ -353,8 +353,8 @@ def listar_pacotes_comprados_api(id_jogador):
                 p.ID_Pacote,
                 p.Nome,
                 p.Descricao,
-                p.PrecoMoeda,
-                p.PrecoGema
+                p.ValorMoedas,
+                p.ValorGemas
             FROM Compra c
             INNER JOIN Pacote p ON c.ID_Pacote = p.ID_Pacote
             WHERE c.ID_Jogador = %s

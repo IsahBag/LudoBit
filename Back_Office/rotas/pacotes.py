@@ -380,8 +380,8 @@ def listar_pacotes_disponiveis_api(id_jogador):
                 p.ID_Pacote,
                 p.Nome,
                 p.Descricao,
-                p.PrecoMoeda,
-                p.PrecoGema
+                p.ValorMoedas,
+                p.ValorGemas
             FROM Pacote p
             WHERE p.ID_Pacote NOT IN (
                 SELECT ID_Pacote FROM Compra WHERE ID_Jogador = %s
