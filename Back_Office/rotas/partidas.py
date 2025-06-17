@@ -42,7 +42,7 @@ def detalhes_partida(id_partida):
 
 # ----------- ROTAS PARA O UNITY ----------- #
 
-@partidas_bp.route('/api/registrar_partida', methods=['POST'])
+'''@partidas_bp.route('/api/registrar_partida', methods=['POST'])
 def registrar_partida_api():
     try:
         dados = request.get_json()
@@ -103,4 +103,76 @@ def registrar_partida_api():
         }), 201
 
     except Exception as e:
-        return jsonify({'erro': f'Erro ao registrar partida: {str(e)}'}), 500
+        return jsonify({'erro': f'Erro ao registrar partida: {str(e)}'}), 500'''
+
+partidas_bp = Blueprint('partidas', __name__)
+
+@partidas_bp.route('/api/registrar_partida', methods=['POST'])
+def registrar_partida_api():
+    try:
+        dados = request.get_json(force=True)  # força o parsing mesmo que o content-type não esteja perfeito
+
+        id_vencedor = dados.get('ID_Vencedor')
+        jogadores = dados.get('jogadores')
+
+        # Verificação de formato mínimo
+        if id_vencedor is None or jogadores is None or not isinstance(jogadores, list):
+            return jsonify({'erro': 'JSON inválido ou campos faltando'}), 400
+
+        # Garantir que id_vencedor seja inteiro
+        try:
+            id_vencedor = int(id_vencedor)
+        except ValueError:
+            return jsonify({'erro': 'ID_Vencedor precisa ser número inteiro'}), 400
+
+        conn = get_connection()
+        cursor = conn.cursor()
+
+        # 1. Inserir nova partida
+        cursor.execute("INSERT INTO Partida (ID_Vencedor) OUTPUT INSERTED.ID_Partida VALUES (%s)", (id_vencedor,))
+        id_partida = cursor.fetchone()[0]
+
+        # 2. Inserir os jogadores
+        for jogador in jogadores:
+            try:
+                id_jogador = int(jogador.get('ID_Jogador'))
+                posicao = jogador.get('PosicaoFinal')
+                cor_peao = jogador.get('CorPeaoNaPartida')
+
+                cursor.execute("""
+                    INSERT INTO PartidaJogadores (ID_Partida, ID_Jogador, PosicaoFinal, CorPeaoNaPartida)
+                    VALUES (%s, %s, %s, %s)
+                """, (id_partida, id_jogador, posicao, cor_peao))
+
+                # Atualizar estatísticas
+                cursor.execute("""
+                    UPDATE Jogadores
+                    SET PartidasJogadas = ISNULL(PartidasJogadas, 0) + 1
+                    WHERE ID_Jogador = %s
+                """, (id_jogador,))
+
+                moedas = 100 if id_jogador == id_vencedor else 10
+                cursor.execute("""
+                    UPDATE Jogadores
+                    SET Moedas = ISNULL(Moedas, 0) + %s
+                    WHERE ID_Jogador = %s
+                """, (moedas, id_jogador))
+
+            except Exception as e:
+                return jsonify({'erro': f'Erro ao processar jogador: {str(e)}'}), 500
+
+        # 3. Atualizar as vitórias do vencedor
+        cursor.execute("""
+            UPDATE Jogadores
+            SET Vitorias = ISNULL(Vitorias, 0) + 1
+            WHERE ID_Jogador = %s
+        """, (id_vencedor,))
+
+        conn.commit()
+        conn.close()
+
+        return jsonify({'mensagem': 'Partida registrada com sucesso!', 'ID_Partida': id_partida}), 201
+
+    except Exception as e:
+        return jsonify({'erro': f'Erro geral na API: {str(e)}'}), 500
+
