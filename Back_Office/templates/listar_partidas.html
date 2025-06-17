@@ -8,6 +8,7 @@
 <body class="container py-5">
     <h1 class="mb-4">Histórico de Partidas</h1>
     <a href="/" class="btn btn-secondary mb-3">Voltar para o Início</a>
+
     <table class="table table-bordered table-striped">
         <thead>
             <tr>
@@ -18,14 +19,14 @@
             </tr>
         </thead>
         <tbody>
-            {% for registro in historico %}
+            {% for partida in partidas %}
             <tr>
-                <td>{{ registro.ID_Partida }}</td>
-                <td>{{ registro.Data_Partida | format_datetime }}</td>
-                <td>{{ registro.ID_Vencedor }}</td>
+                <td>{{ partida.ID_Partida }}</td>
+                <td>{{ partida.DataPartida | format_datetime }}</td>
+                <td>{{ partida.ID_Vencedor }}</td>
                 <td>
-                    <a href="/detalhe_partida/{{ partida.ID_Partida }}" class="btn btn-warning btn-sm">Detalhes</a>
-                </td>
+                <a href="/detalhes_partida/{{ partida.ID_Partida }}" class="btn btn-warning btn-sm">Detalhes</a>
+            </td>
             </tr>
             {% endfor %}
         </tbody>

@@ -29,7 +29,7 @@ def detalhes_partida(id_partida):
         SELECT pj.ID_Partida, pj.ID_Jogador, pj.PosicaoFinal, pj.CorPeaoNaPartida, j.Email
         FROM PartidaJogadores pj
         JOIN Jogadores j ON pj.ID_Jogador = j.ID_Jogador
-        WHERE pj.ID_Partida = ?
+        WHERE pj.ID_Partida = %s
     """, (id_partida,))
 
     colunas = [column[0] for column in cursor.description]
@@ -37,6 +37,7 @@ def detalhes_partida(id_partida):
     conn.close()
 
     return render_template('detalhes_partida.html', historico=historico, id_partida=id_partida)
+
 
 
 
@@ -104,8 +105,6 @@ def registrar_partida_api():
 
     except Exception as e:
         return jsonify({'erro': f'Erro ao registrar partida: {str(e)}'}), 500'''
-
-partidas_bp = Blueprint('partidas', __name__)
 
 @partidas_bp.route('/api/registrar_partida', methods=['POST'])
 def registrar_partida_api():
